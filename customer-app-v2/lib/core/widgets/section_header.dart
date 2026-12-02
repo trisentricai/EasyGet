@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_icons.dart';
 import '../theme/app_typography.dart';
 import '../theme/tokens.dart';
 
@@ -46,7 +47,7 @@ class SectionHeader extends StatelessWidget {
                   Text(seeAllLabel,
                       style: AppTypography.label(scheme.primary)),
                   const SizedBox(width: 2),
-                  Icon(Icons.arrow_forward, size: 16, color: scheme.primary),
+                  Icon(AppIcons.forward, size: 16, color: scheme.primary),
                 ],
               ),
             ),

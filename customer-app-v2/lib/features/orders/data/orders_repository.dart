@@ -14,6 +14,7 @@ abstract class OrdersRepository {
     required int cartId,
     required String deliveryAddress,
     String? instructions,
+    String? couponCode,
   });
 
   Future<void> cancel(int id, String reason);
@@ -52,6 +53,7 @@ class HttpOrdersRepository implements OrdersRepository {
     required int cartId,
     required String deliveryAddress,
     String? instructions,
+    String? couponCode,
   }) async {
     final json = await _api.post<Map<String, dynamic>>(
       ApiEndpoints.orders,
@@ -59,6 +61,9 @@ class HttpOrdersRepository implements OrdersRepository {
         'cart_id': cartId,
         'delivery_address': deliveryAddress,
         'delivery_instructions': ?instructions,
+        // The order endpoint re-validates the code server-side; the client
+        // only forwards what the shopper already applied in the cart.
+        'coupon_code': ?couponCode,
       },
       decode: (j) => (j as Map<String, dynamic>),
     );

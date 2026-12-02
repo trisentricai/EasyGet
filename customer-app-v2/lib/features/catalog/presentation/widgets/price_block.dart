@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/tokens.dart';
 
-/// DESIGN §11.3 — price (Inter 700 tabular ink) + struck MRP (muted) + a real
-/// save line (success). Never red, never "SALE".
+/// DESIGN §11.3 — price (Zepto green tag) + struck MRP (muted) + the real
+/// saving as `₹X OFF` (the app's measured wording). Never red, never "SALE".
 class PriceBlock extends StatelessWidget {
   const PriceBlock({
     super.key,
@@ -26,9 +26,6 @@ class PriceBlock extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final colors = Theme.of(context).freshColors;
     final saved = _hasMrp ? mrp - price : 0.0;
-    final percent = _hasMrp && mrp > 0
-        ? ((saved / mrp) * 100).round()
-        : discountPercent;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -74,7 +71,7 @@ class PriceBlock extends StatelessWidget {
         if (_hasMrp && saved > 0) ...[
           const SizedBox(height: AppSpace.xs),
           Text(
-            'Save ₹${_rupees(saved)} · $percent% off',
+            '₹${_rupees(saved)} OFF',
             style: AppTypography.label(colors.priceGreen, size: 12),
           ),
         ],

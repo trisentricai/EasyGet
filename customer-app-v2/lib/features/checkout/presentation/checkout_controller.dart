@@ -6,6 +6,7 @@ import '../../../models/order_models.dart';
 import '../../../models/payment_model.dart';
 import '../../addresses/data/address_repository.dart';
 import '../../cart/data/cart_repository.dart';
+import '../../cart/presentation/cart_controller.dart';
 import '../../orders/data/orders_repository.dart';
 import '../../payments/data/payment_repository.dart';
 
@@ -196,10 +197,12 @@ class CheckoutController extends Notifier<CheckoutState> {
     }
     state = state.copyWith(placing: true, placeError: () => null);
     try {
+      final couponCode = ref.read(cartControllerProvider).coupon?.code;
       final order = await ref.read(ordersRepositoryProvider).create(
             cartId: cart.id,
             deliveryAddress: address.singleLine,
             instructions: state.slotText,
+            couponCode: couponCode,
           );
       if (state.method != 'cod') {
         await ref.read(paymentRepositoryProvider).createForOrder(

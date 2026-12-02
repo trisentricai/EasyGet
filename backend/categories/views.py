@@ -4,7 +4,7 @@ from rest_framework.response import Response
 
 from users.permissions import IsAdminOnly, role_required
 
-from .models import Category
+from .models import Category, annotate_product_counts
 from .serializers import (
     CategoryDetailSerializer,
     CategoryListSerializer,
@@ -17,10 +17,15 @@ class CategoryListView(generics.ListCreateAPIView):
     POST /api/v1/categories/ — admin only.
 
     The public (anonymous) listing is cached in Redis for 1h; the
-    categories.post_save signal invalidates it on every edit."""
+    categories.post_save signal invalidates it on every edit.
+
+    Intentionally unpaginated: the taxonomy is a bounded two-level tree
+    (~46 rows) and clients build the parent/child directory from one
+    payload. The global 20-row cap would silently hide most of it."""
 
     queryset = Category.objects.all()
     serializer_class = CategoryListSerializer
+    pagination_class = None
 
     def get_serializer_class(self):
         # Reads stay on the flat list shape; writes go through the writable
@@ -38,7 +43,7 @@ class CategoryListView(generics.ListCreateAPIView):
         qs = Category.objects.all()
         if not self.request.user.is_staff:
             qs = qs.filter(is_active=True)
-        return qs
+        return annotate_product_counts(qs)
 
     def list(self, request, *args, **kwargs):
         if request.user.is_staff:
@@ -78,7 +83,7 @@ class CategoryDetailView(generics.RetrieveUpdateDestroyAPIView):
         qs = Category.objects.all()
         if not self.request.user.is_staff:
             qs = qs.filter(is_active=True)
-        return qs
+        return annotate_product_counts(qs)
 
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()

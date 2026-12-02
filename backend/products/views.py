@@ -24,6 +24,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
 
+from categories.models import Category
 from tenants.permissions import IsTenantObjectMember, IsTenantWriter
 from tenants.services import resolve_tenant_for_create, user_tenant_ids
 
@@ -160,7 +161,17 @@ class ProductViewSet(ModelViewSet):
 
         category_slug = params.get("category")
         if category_slug:
-            qs = qs.filter(category__slug=category_slug)
+            category = Category.objects.filter(slug=category_slug).first()
+            if category is None or (
+                not self.request.user.is_staff and not category.is_active
+            ):
+                qs = qs.none()
+            else:
+                children = category.children.all()
+                if not self.request.user.is_staff:
+                    children = children.filter(is_active=True)
+                category_ids = [category.id, *children.values_list("id", flat=True)]
+                qs = qs.filter(category_id__in=category_ids)
 
         if params.get("is_featured") == "true":
             qs = qs.filter(is_featured=True)

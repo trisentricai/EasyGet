@@ -121,11 +121,13 @@ class _FakeOrdersRepo implements OrdersRepository {
   Future<Order> create(
       {required int cartId,
       required String deliveryAddress,
-      String? instructions}) async {
+      String? instructions,
+      String? couponCode}) async {
     creates.add({
       'cartId': cartId,
       'deliveryAddress': deliveryAddress,
       'instructions': instructions,
+      'couponCode': couponCode,
     });
     if (gate != null) return gate!.future;
     return const Order(

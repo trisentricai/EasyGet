@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/responsive.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_bar.dart';
+import '../../../core/widgets/cart_strips.dart';
 import '../../../core/widgets/fluid_sheet.dart';
 import '../../../core/widgets/skeletons.dart';
 import '../../../core/widgets/snackbar.dart';
@@ -86,7 +88,7 @@ class _Body extends ConsumerWidget {
       return EmptyState(
         title: 'Your cart is empty',
         body: 'Add something fresh to get started.',
-        actionLabel: 'Browse products',
+        actionLabel: 'Explore categories',
         onAction: () => context.go('/browse'),
       );
     }
@@ -108,6 +110,8 @@ class _Body extends ConsumerWidget {
                 ),
                 child: DeliveryEtaPill(),
               ),
+              _SavingsStrip(discount: state.discount),
+              FreeDeliveryStrip(subtotal: state.subtotal),
               _CouponRow(state: state),
               for (final item in state.items)
                 Padding(
@@ -136,12 +140,12 @@ class _TrustRows extends ConsumerWidget {
   const _TrustRows();
 
   static const _icons = {
-    'delivery': Icons.local_shipping_outlined,
-    'return': Icons.undo,
-    'cash': Icons.money,
-    'cod': Icons.money,
-    'offer': Icons.local_offer_outlined,
-    'price': Icons.tag_outlined,
+    'delivery': AppIcons.delivery,
+    'return': AppIcons.back,
+    'cash': AppIcons.wallet,
+    'cod': AppIcons.wallet,
+    'offer': AppIcons.offer,
+    'price': AppIcons.offer,
   };
 
   IconData _iconFor(String text) {
@@ -149,7 +153,7 @@ class _TrustRows extends ConsumerWidget {
     for (final entry in _icons.entries) {
       if (lower.contains(entry.key)) return entry.value;
     }
-    return Icons.verified_outlined;
+    return AppIcons.check;
   }
 
   @override
@@ -190,6 +194,50 @@ class _TrustRows extends ConsumerWidget {
   }
 }
 
+/// Zepto-style savings banner. Only rendered for a server-validated coupon —
+/// we never advertise a saving the order won't actually honour.
+class _SavingsStrip extends StatelessWidget {
+  const _SavingsStrip({required this.discount});
+
+  final double discount;
+
+  @override
+  Widget build(BuildContext context) {
+    if (discount <= 0) return const SizedBox.shrink();
+    final colors = Theme.of(context).freshColors;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.lg,
+        AppSpace.sm,
+        AppSpace.lg,
+        0,
+      ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.md,
+          vertical: AppSpace.sm,
+        ),
+        decoration: BoxDecoration(
+          color: colors.primaryTint,
+          borderRadius: BorderRadius.circular(AppRadii.input),
+        ),
+        child: Row(
+          children: [
+            Icon(AppIcons.offer, size: 18, color: colors.success),
+            const SizedBox(width: AppSpace.sm),
+            Expanded(
+              child: Text(
+                'Yay! You saved ₹${_rupees(discount)} on this order',
+                style: AppTypography.label(colors.success),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Coupon row: applied chip (code + discount + remove) or an Apply affordance.
 class _CouponRow extends ConsumerWidget {
   const _CouponRow({required this.state});
@@ -221,7 +269,7 @@ class _CouponRow extends ConsumerWidget {
           ),
           child: Row(
             children: [
-              Icon(Icons.local_offer_outlined, size: 18, color: scheme.primary),
+              Icon(AppIcons.offer, size: 18, color: scheme.primary),
               const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Text(
@@ -235,7 +283,7 @@ class _CouponRow extends ConsumerWidget {
                     ref.read(cartControllerProvider.notifier).removeCoupon(),
                 child: Padding(
                   padding: const EdgeInsets.all(AppSpace.xs),
-                  child: Icon(Icons.close, size: 18, color: scheme.primary),
+                  child: Icon(AppIcons.close, size: 18, color: scheme.primary),
                 ),
               ),
             ],
@@ -251,18 +299,53 @@ class _CouponRow extends ConsumerWidget {
         AppSpace.lg,
         0,
       ),
-      child: OutlinedButton.icon(
-        key: const Key('coupon-open'),
-        onPressed: () => _CouponSheet.show(context),
-        icon: const Icon(Icons.local_offer_outlined, size: 18),
-        label: const Text('Apply coupon'),
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size.fromHeight(48),
-          side: BorderSide(color: colors.faint),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadii.input),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Apply coupons + payment offers & save more',
+            style: AppTypography.label(colors.success, size: 12),
           ),
-        ),
+          const SizedBox(height: AppSpace.sm),
+          InkWell(
+            key: const Key('coupon-open'),
+            onTap: () => _CouponSheet.show(context),
+            borderRadius: BorderRadius.circular(AppRadii.input),
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpace.lg,
+                vertical: AppSpace.md,
+              ),
+              decoration: BoxDecoration(
+                color: scheme.surface,
+                borderRadius: BorderRadius.circular(AppRadii.input),
+                border: Border.all(color: colors.faint),
+              ),
+              child: Row(
+                children: [
+                  Icon(AppIcons.offer, size: 20, color: scheme.primary),
+                  const SizedBox(width: AppSpace.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Coupons & offers',
+                            style:
+                                AppTypography.bodyMedium(scheme.onSurface)),
+                        const SizedBox(height: 2),
+                        Text('Have a code? Apply it here',
+                            style: AppTypography.caption(
+                                scheme.onSurfaceVariant)),
+                      ],
+                    ),
+                  ),
+                  Icon(AppIcons.forward,
+                      size: 20, color: scheme.onSurfaceVariant),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -315,7 +398,7 @@ class _CouponSheetState extends ConsumerState<_CouponSheet> {
           AppSpace.sm,
         ),
         child: Text(
-          'Apply coupon',
+          'Coupons & offers',
           style: AppTypography.screenTitle(scheme.onSurface),
         ),
       ),
@@ -340,7 +423,7 @@ class _CouponSheetState extends ConsumerState<_CouponSheet> {
                   onSubmitted: (_) => _apply(),
                   style: AppTypography.body(scheme.onSurface),
                   decoration: InputDecoration(
-                    hintText: 'Coupon code',
+                    hintText: 'Have a code?',
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: AppSpace.lg,
                     ),
@@ -355,6 +438,38 @@ class _CouponSheetState extends ConsumerState<_CouponSheet> {
                 const SizedBox(height: AppSpace.xs),
                 Text(couponError, style: AppTypography.caption(scheme.error)),
               ],
+              const SizedBox(height: AppSpace.md),
+              // Visual-only Zepto affordance. EasyGet has no payment-offers
+              // backend, so this is explicitly disabled rather than a fake tab.
+              Semantics(
+                enabled: false,
+                label: 'Payment Offers — coming soon',
+                child: IgnorePointer(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpace.md,
+                      vertical: AppSpace.sm,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.sunken,
+                      borderRadius: BorderRadius.circular(AppRadii.input),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(AppIcons.wallet,
+                            size: 18, color: colors.faint),
+                        const SizedBox(width: AppSpace.sm),
+                        Expanded(
+                          child: Text('Payment Offers',
+                              style: AppTypography.body(scheme.onSurface)),
+                        ),
+                        Text('Soon',
+                            style: AppTypography.caption(colors.faint)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
               const SizedBox(height: AppSpace.md),
               SizedBox(
                 height: 54,

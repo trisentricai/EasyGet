@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/tokens.dart';
 import '../../addresses/data/address_repository.dart';
@@ -64,13 +65,29 @@ final deliveryEtaProvider = FutureProvider<DeliveryEta?>((ref) async {
 /// soft pink wash. Renders nothing while unknown — a missing promise beats a
 /// hardcoded one.
 class DeliveryEtaPill extends ConsumerWidget {
-  const DeliveryEtaPill({super.key});
+  const DeliveryEtaPill({super.key, this.flat = false});
+
+  /// The Home header uses the app's flat deep-purple ETA line; other
+  /// surfaces keep the compact wash pill.
+  final bool flat;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final eta = ref.watch(deliveryEtaProvider).value;
     if (eta == null) return const SizedBox.shrink();
     final colors = Theme.of(context).freshColors;
+    if (flat) {
+      return Row(
+        key: const Key('delivery-eta-pill'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(AppIcons.timer, size: 14, color: colors.purple),
+          const SizedBox(width: 4),
+          Text(eta.label,
+              style: AppTypography.label(colors.purple, size: 12)),
+        ],
+      );
+    }
     return Container(
       key: const Key('delivery-eta-pill'),
       padding: const EdgeInsets.symmetric(
@@ -82,7 +99,7 @@ class DeliveryEtaPill extends ConsumerWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.timer_outlined, size: 16, color: colors.purple),
+          Icon(AppIcons.timer, size: 16, color: colors.purple),
           const SizedBox(width: 4),
           Text(eta.label,
               style: AppTypography.tabularSmall(colors.purple, size: 12)),

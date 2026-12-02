@@ -13,7 +13,7 @@ from .cache import invalidate
 
 # sender label -> namespaces to clear
 INVALIDATION_RULES = {
-    "products.Product": ("products", "search", "storefront"),
+    "products.Product": ("categories", "products", "search", "storefront"),
     "categories.Category": ("categories", "products", "storefront"),
     "admin_panel.Banner": ("storefront",),
     "storefront.StoreSection": ("storefront",),

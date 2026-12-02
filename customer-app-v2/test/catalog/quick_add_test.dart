@@ -222,7 +222,7 @@ void main() {
           catalog: _FakeCatalogRepo()..variants = 1,
           cart: cart);
 
-      await tester.tap(find.text('Add'));
+      await tester.tap(find.text('ADD'));
       await tester.pumpAndSettle();
 
       expect(cart.calls, ['add 50 x1']);
@@ -242,7 +242,7 @@ void main() {
 
       // NOTE: no settle here — the pill spinner runs (correctly, invisibly)
       // behind the open sheet until a choice is made.
-      await tester.tap(find.text('Add'));
+      await tester.tap(find.text('ADD'));
       await tester.pump(const Duration(milliseconds: 600));
 
       expect(find.text('Choose a size'), findsOneWidget);
@@ -263,7 +263,7 @@ void main() {
           catalog: _FakeCatalogRepo()..variants = 0,
           cart: _FakeCartRepo());
 
-      await tester.tap(find.text('Add'));
+      await tester.tap(find.text('ADD'));
       await tester.pumpAndSettle();
 
       expect(find.text('Unavailable right now.'), findsOneWidget);
@@ -278,10 +278,10 @@ void main() {
           cart: cart);
 
       // Plain Add pill up front (no added bar yet).
-      expect(find.text('Add'), findsOneWidget);
+      expect(find.text('ADD'), findsOneWidget);
       expect(find.byKey(const Key('qty-plus')), findsNothing);
 
-      await tester.tap(find.text('Add'));
+      await tester.tap(find.text('ADD'));
       await tester.pumpAndSettle();
 
       // Mapped + seeded: the card mirrors the server qty with an explicit
@@ -299,7 +299,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('qty-minus')));
       await tester.pumpAndSettle();
-      expect(find.text('Add'), findsOneWidget);
+      expect(find.text('ADD'), findsOneWidget);
       expect(find.textContaining('in cart'), findsNothing);
     });
 
@@ -311,7 +311,7 @@ void main() {
           catalog: _FakeCatalogRepo()..variants = 1,
           cart: cart);
 
-      await tester.tap(find.text('Add'));
+      await tester.tap(find.text('ADD'));
       await tester.pumpAndSettle();
 
       // Professional added state: explicit "✓ N added" (not a bare number)
@@ -327,7 +327,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('qty-minus')));
       await tester.pumpAndSettle();
-      expect(find.text('Add'), findsOneWidget);
+      expect(find.text('ADD'), findsOneWidget);
     });
   });
 }

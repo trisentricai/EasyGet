@@ -1979,7 +1979,12 @@ for juniors who want every function, file, endpoint, and test explained.*
   Re-runnable (skips existing); `--dry-run` prints without writing.
   Variant prices start as placeholders until merchandised; trailing `|`
   name suffixes stripped at seed. THE source of the live catalog —
-  re-run after wipes, never hand-insert 200 rows.
+  re-run after wipes, never hand-insert 200 rows. Re-runs fill missing
+  product galleries with curated category photos (uploads are kept).
+- `seed_product_images [--dry-run] [--limit N] [--category <slug>]` —
+  attach curated category photos to active products that have no gallery
+  image. Idempotent; never overwrites merchant uploads. Use after imports
+  or to backfill a catalog seeded before imagery was added.
 - `rebuild_search_index` — full `ProductSearchIndex` rebuild (after bulk
   imports, FTS weirdness, or "search misses new products" reports).
 - `seed_platform_storefront` — EASYGET platform row + starter sections

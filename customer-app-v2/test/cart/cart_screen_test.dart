@@ -6,6 +6,7 @@ import 'package:easyget/features/cart/data/cart_repository.dart';
 import 'package:easyget/features/cart/data/coupon_repository.dart';
 import 'package:easyget/features/cart/presentation/cart_screen.dart';
 import 'package:easyget/features/catalog/data/catalog_repository.dart';
+import 'package:easyget/features/delivery/presentation/delivery_eta.dart';
 import 'package:easyget/models/address_model.dart';
 import 'package:easyget/models/cart_models.dart';
 import 'package:easyget/models/catalog_models.dart';
@@ -133,6 +134,10 @@ Future<void> _pumpCart(
           addressRepositoryProvider.overrideWithValue(addresses),
         if (catalog != null)
           catalogRepositoryProvider.overrideWithValue(catalog),
+        // No address/catalog fixture means the threshold is unknown — keep
+        // those tests hermetic instead of hitting the live pincode endpoint.
+        if (catalog == null)
+          deliveryEtaProvider.overrideWith((ref) => Future.value(null)),
       ],
       child: MaterialApp.router(
         theme: AppTheme.light(),
@@ -224,6 +229,7 @@ void main() {
     await _pumpCart(tester, cart: _FakeCartRepo());
 
     expect(find.text('Your cart (3)'), findsOneWidget);
+    expect(find.text('Coupons & offers'), findsOneWidget);
     expect(find.text('Amul Butter 200 g'), findsOneWidget);
     expect(find.text('Whole Wheat Atta 5 kg'), findsOneWidget);
     expect(find.text('₹498'), findsWidgets);
@@ -328,6 +334,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('FRESH10 · −₹40'), findsOneWidget);
+    expect(find.text('Yay! You saved ₹40 on this order'), findsOneWidget);
     expect(find.text('Proceed to checkout · ₹458'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('coupon-remove')));
@@ -342,6 +349,18 @@ void main() {
     await tester.tap(find.byKey(const Key('coupon-open')));
     await tester.pumpAndSettle();
 
+    // The payment-offers tile mirrors the measured sheet but stays inert.
+    expect(find.text('Payment Offers'), findsOneWidget);
+    expect(find.text('Soon'), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.text('Payment Offers'),
+        matching: find.byWidgetPredicate(
+            (w) => w is IgnorePointer && w.ignoring),
+      ),
+      findsWidgets,
+    );
+
     await tester.enterText(find.byKey(const Key('coupon-field')), 'BAD');
     await tester.tap(find.byKey(const Key('coupon-apply')));
     await tester.pumpAndSettle();
@@ -351,12 +370,33 @@ void main() {
     expect(find.byKey(const Key('coupon-field')), findsOneWidget);
   });
 
+  testWidgets('free-delivery nudge uses the real pincode threshold',
+      (tester) async {
+    await _pumpCart(tester,
+        cart: _FakeCartRepo(),
+        addresses: _FakeAddressRepo(),
+        catalog: _FakeCartCatalog());
+
+    expect(find.text('Shop for ₹1, Unlock free delivery'), findsOneWidget);
+  });
+
+  testWidgets('free-delivery nudge confirms once the threshold is met',
+      (tester) async {
+    final cart = _FakeCartRepo()..lines.add(_line(3, 13, 'Extra', 100, 1));
+    await _pumpCart(tester,
+        cart: cart,
+        addresses: _FakeAddressRepo(),
+        catalog: _FakeCartCatalog());
+
+    expect(find.text('Free delivery unlocked'), findsOneWidget);
+  });
+
   testWidgets('empty cart offers Browse', (tester) async {
     final cart = _FakeCartRepo()..lines.clear();
     await _pumpCart(tester, cart: cart);
 
     expect(find.text('Your cart is empty'), findsOneWidget);
-    await tester.tap(find.text('Browse products'));
+    await tester.tap(find.text('Explore categories'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('browse-page')), findsOneWidget);
   });

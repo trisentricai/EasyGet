@@ -2,15 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/responsive.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_bar.dart';
 import '../../../core/widgets/app_chip.dart';
+import '../../../core/widgets/cart_strips.dart';
 import '../../../core/widgets/search_bar.dart';
 import '../../../core/widgets/skeletons.dart';
 import '../../../core/widgets/states.dart';
 import '../../../models/catalog_models.dart';
+import '../../catalog/presentation/widgets/category_tile.dart';
 import '../../catalog/presentation/widgets/product_card.dart';
 import '../../catalog/presentation/quick_add.dart';
 import '../../catalog/presentation/widgets/sort_sheet.dart';
@@ -35,11 +38,15 @@ String _filterLabel(BrowseFilter filter) {
   return count == 0 ? 'Filter' : 'Filter · $count';
 }
 
-/// S5 · Browse / PLP (`/browse?category=`, tab 2): pinned category chips →
-/// toolbar (count + Filter + Sort) → 2-col grid (12dp gap) → infinite
-/// scroll → FilterSheet / SortSheet. Filter or sort changes reset to page 1.
+/// S5 · Category / PLP (`/browse?category=`, tab 2):
+/// - Without `?category=` (and when [showAllProducts] is false), shows the full
+///   category directory so tapping the Category tab opens all categories.
+/// - With `?category=` (or [showAllProducts] true, e.g. `/browse/all`), shows
+///   pinned category chips → toolbar (count + Filter + Sort) → adaptive grid.
 class BrowseScreen extends ConsumerStatefulWidget {
-  const BrowseScreen({super.key});
+  const BrowseScreen({super.key, this.showAllProducts = false});
+
+  final bool showAllProducts;
 
   @override
   ConsumerState<BrowseScreen> createState() => _BrowseScreenState();
@@ -154,32 +161,58 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
     final filter = ref.watch(browseFilterProvider);
     final items = ref.watch(browseItemsProvider);
     final categories = ref.watch(browseCategoriesProvider);
+    final showCategoriesList = routeCategory == null && !widget.showAllProducts;
 
     return Scaffold(
       appBar: EasyGetAppBar(
-        title: 'Browse',
+        title: showCategoriesList ? 'Categories' : 'Category',
+        showBack: widget.showAllProducts,
         bottom: AppSearchBar(onMic: () => context.go('/search?listen=1')),
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      body: Stack(
         children: [
-          _ChipsRow(
-            categories: categories.value ?? const [],
-            selected: filter.category,
-            onSelect: (slug) =>
-                context.go(slug == null ? '/browse' : '/browse?category=$slug'),
-          ),
-          _Toolbar(
-            total: items.total,
-            totalKnown: items.totalKnown,
-            loadedCount: items.items.length,
-            filterLabel: _filterLabel(filter),
-            sortLabel: _sortLabels[filter.sortId] ?? 'Featured',
-            onFilter: _openFilter,
-            onSort: _openSort,
-          ),
-          Expanded(
-            child: _Grid(items: items, controller: _scroll),
+          if (showCategoriesList)
+            _AllCategoriesBody(categories: categories)
+          else
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _ChipsRow(
+                  categories: categories.value ?? const [],
+                  selected: filter.category,
+                  onSelect: (slug) => context.go(
+                    slug == null
+                        ? (widget.showAllProducts ? '/browse/all' : '/browse')
+                        : '/browse?category=$slug',
+                  ),
+                ),
+                _Toolbar(
+                  total: items.total,
+                  totalKnown: items.totalKnown,
+                  loadedCount: items.items.length,
+                  filterLabel: _filterLabel(filter),
+                  sortLabel: _sortLabels[filter.sortId] ?? 'Featured',
+                  onFilter: _openFilter,
+                  onSort: _openSort,
+                ),
+                Expanded(
+                  child: _Grid(
+                    items: items,
+                    controller: _scroll,
+                    onClearFilters: () {
+                      ref.read(browseFilterProvider.notifier).clearFilters();
+                      context.go(
+                        widget.showAllProducts ? '/browse/all' : '/browse',
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          Positioned(
+            right: AppSpace.lg,
+            bottom: MediaQuery.paddingOf(context).bottom + AppSpace.sm,
+            child: const CartFloatingButton(),
           ),
         ],
       ),
@@ -187,7 +220,8 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> {
   }
 }
 
-/// Pinned category chips (All + catalog). Stays put under the app bar.
+/// Pinned category chips (All + parent hubs). A child PLP highlights its
+/// parent hub rather than adding a chip for every leaf.
 class _ChipsRow extends StatelessWidget {
   const _ChipsRow({
     required this.categories,
@@ -199,8 +233,29 @@ class _ChipsRow extends StatelessWidget {
   final String? selected;
   final ValueChanged<String?> onSelect;
 
+  String? _selectedParentSlug() {
+    if (selected == null) return null;
+    Category? match;
+    for (final category in categories) {
+      if (category.slug == selected) {
+        match = category;
+        break;
+      }
+    }
+    if (match == null) return null;
+    if (match.parent == null) return match.slug;
+    for (final category in categories) {
+      if (category.id == match.parent) return category.slug;
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final parents = categories
+        .where((category) => category.parent == null)
+        .toList();
+    final selectedParent = _selectedParentSlug();
     return SizedBox(
       height: 56,
       child: ListView(
@@ -215,11 +270,11 @@ class _ChipsRow extends StatelessWidget {
             selected: selected == null,
             onTap: () => onSelect(null),
           ),
-          for (final category in categories) ...[
+          for (final category in parents) ...[
             const SizedBox(width: AppSpace.sm),
             AppChip(
               label: category.name,
-              selected: selected == category.slug,
+              selected: selectedParent == category.slug,
               onTap: () => onSelect(category.slug),
             ),
           ],
@@ -260,7 +315,7 @@ class _Toolbar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Expanded(
+          Flexible(
             child: Text(
               totalKnown ? '$total items' : '$loadedCount items',
               maxLines: 1,
@@ -268,24 +323,25 @@ class _Toolbar extends StatelessWidget {
               style: AppTypography.tabularNumber(scheme.onSurfaceVariant),
             ),
           ),
-          const SizedBox(width: AppSpace.xs),
+          const Spacer(),
           TextButton.icon(
             onPressed: onFilter,
             style: TextButton.styleFrom(
               visualDensity: VisualDensity.compact,
               padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
             ),
-            icon: const Icon(Icons.tune, size: 18),
+            icon: const Icon(AppIcons.filter, size: 18),
             label: Text(filterLabel),
           ),
           Flexible(
+            flex: 2,
             child: TextButton.icon(
               onPressed: onSort,
               style: TextButton.styleFrom(
                 visualDensity: VisualDensity.compact,
                 padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
               ),
-              icon: const Icon(Icons.arrow_drop_down, size: 18),
+              icon: const Icon(AppIcons.dropdown, size: 18),
               label: Text(
                 'Sort: $sortLabel',
                 maxLines: 1,
@@ -299,11 +355,313 @@ class _Toolbar extends StatelessWidget {
   }
 }
 
+/// Two-pane category directory: parent hubs on a left rail, the selected
+/// hub's children as cards on the right. Every leaf opens the descendant-
+/// inclusive PLP at `/browse?category=<slug>`; the hub header can open the
+/// parent PLP (products from the whole subtree).
+class _AllCategoriesBody extends ConsumerStatefulWidget {
+  const _AllCategoriesBody({required this.categories});
+
+  final AsyncValue<List<Category>> categories;
+
+  @override
+  ConsumerState<_AllCategoriesBody> createState() => _AllCategoriesBodyState();
+}
+
+class _AllCategoriesBodyState extends ConsumerState<_AllCategoriesBody> {
+  int? _selectedParentId;
+
+  Future<void> _refresh() async {
+    ref.invalidate(browseCategoriesProvider);
+    await ref.read(browseCategoriesProvider.future);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return widget.categories.when(
+      loading: () => const SingleChildScrollView(
+        physics: NeverScrollableScrollPhysics(),
+        child: Padding(
+          padding: EdgeInsets.all(AppSpace.lg),
+          child: SkeletonGrid(count: 6),
+        ),
+      ),
+      error: (_, _) => ErrorState(
+        body: 'We could not load categories.',
+        onRetry: () => ref.invalidate(browseCategoriesProvider),
+      ),
+      data: (cats) {
+        if (cats.isEmpty) {
+          return const EmptyState(
+            title: 'No categories yet',
+            body: 'Check back soon for fresh picks.',
+          );
+        }
+        final parents = cats
+            .where((category) => category.parent == null)
+            .toList();
+        final loadedIds = {for (final category in cats) category.id};
+        // Orphans (parent not in the payload) stay reachable as hubs instead
+        // of vanishing from the directory.
+        for (final category in cats) {
+          final parent = category.parent;
+          if (parent != null && !loadedIds.contains(parent)) {
+            parents.add(category);
+          }
+        }
+        if (parents.isEmpty) parents.addAll(cats);
+        final children = <int, List<Category>>{};
+        for (final category in cats) {
+          final parent = category.parent;
+          if (parent != null) {
+            children.putIfAbsent(parent, () => []).add(category);
+          }
+        }
+
+        var selected = parents.first;
+        for (final parent in parents) {
+          if (parent.id == _selectedParentId) {
+            selected = parent;
+            break;
+          }
+        }
+        final selectedChildren = children[selected.id] ?? const <Category>[];
+
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final railWidth = constraints.maxWidth < 380 ? 104.0 : 128.0;
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  width: railWidth,
+                  child: _ParentRail(
+                    parents: parents,
+                    selectedId: selected.id,
+                    onSelect: (parent) =>
+                        setState(() => _selectedParentId = parent.id),
+                  ),
+                ),
+                Expanded(
+                  child: _ChildrenPane(
+                    parent: selected,
+                    children: selectedChildren,
+                    onRefresh: _refresh,
+                    onOpenParent: () =>
+                        context.go('/browse?category=${selected.slug}'),
+                    onOpenChild: (child) =>
+                        context.go('/browse?category=${child.slug}'),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class _ParentRail extends StatelessWidget {
+  const _ParentRail({
+    required this.parents,
+    required this.selectedId,
+    required this.onSelect,
+  });
+
+  final List<Category> parents;
+  final int selectedId;
+  final ValueChanged<Category> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final colors = Theme.of(context).freshColors;
+    return ColoredBox(
+      color: colors.sunken,
+      child: ListView.builder(
+        padding: EdgeInsets.fromLTRB(
+          AppSpace.sm,
+          AppSpace.sm,
+          AppSpace.sm,
+          AppResponsive.bottomNavClearance(context),
+        ),
+        itemCount: parents.length,
+        itemBuilder: (context, i) {
+          final parent = parents[i];
+          final selected = parent.id == selectedId;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: AppSpace.xs),
+            child: InkWell(
+              key: Key('category-rail-${parent.slug}'),
+              borderRadius: BorderRadius.circular(AppRadii.card),
+              onTap: () => onSelect(parent),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpace.sm,
+                  vertical: AppSpace.sm,
+                ),
+                decoration: BoxDecoration(
+                  color: selected ? scheme.surface : Colors.transparent,
+                  borderRadius: BorderRadius.circular(AppRadii.card),
+                ),
+                child: Column(
+                  children: [
+                    CategoryTile(
+                      category: parent,
+                      size: 44,
+                      showLabel: false,
+                      onTap: () => onSelect(parent),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      parent.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style:
+                          AppTypography.caption(
+                            selected
+                                ? scheme.onSurface
+                                : scheme.onSurfaceVariant,
+                          ).copyWith(
+                            fontWeight: selected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ChildrenPane extends StatelessWidget {
+  const _ChildrenPane({
+    required this.parent,
+    required this.children,
+    required this.onRefresh,
+    required this.onOpenParent,
+    required this.onOpenChild,
+  });
+
+  final Category parent;
+  final List<Category> children;
+  final Future<void> Function() onRefresh;
+  final VoidCallback onOpenParent;
+  final ValueChanged<Category> onOpenChild;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final bottomPad = AppResponsive.bottomNavClearance(context);
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final maxW = constraints.maxWidth;
+          final hPad = AppResponsive.pagePadding(maxW);
+          final cols = AppResponsive.columns(
+            maxW - hPad * 2,
+            minCardWidth: 150,
+            max: 3,
+          );
+          return CustomScrollView(
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  hPad,
+                  AppSpace.md,
+                  hPad,
+                  AppSpace.sm,
+                ),
+                sliver: SliverToBoxAdapter(
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              parent.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.screenTitle(
+                                scheme.onSurface,
+                              ),
+                            ),
+                            if (parent.productCount > 0)
+                              Text(
+                                '${parent.productCount} items',
+                                style: AppTypography.tabularNumber(
+                                  scheme.onSurfaceVariant,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: onOpenParent,
+                        child: const Text('View all'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  hPad,
+                  AppSpace.sm,
+                  hPad,
+                  bottomPad,
+                ),
+                sliver: SliverGrid(
+                  key: const Key('browse-category-grid'),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: cols,
+                    mainAxisSpacing: AppSpace.md,
+                    crossAxisSpacing: AppSpace.md,
+                    childAspectRatio: 1.45,
+                  ),
+                  delegate: SliverChildBuilderDelegate((context, i) {
+                    if (children.isEmpty) {
+                      return CategoryGridCard(
+                        category: parent,
+                        onTap: onOpenParent,
+                      );
+                    }
+                    final child = children[i];
+                    return CategoryGridCard(
+                      category: child,
+                      onTap: () => onOpenChild(child),
+                    );
+                  }, childCount: children.isEmpty ? 1 : children.length),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
 class _Grid extends ConsumerWidget {
-  const _Grid({required this.items, required this.controller});
+  const _Grid({
+    required this.items,
+    required this.controller,
+    required this.onClearFilters,
+  });
 
   final BrowseItemsState items;
   final ScrollController controller;
+  final VoidCallback onClearFilters;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -327,10 +685,7 @@ class _Grid extends ConsumerWidget {
         title: 'No products here',
         body: 'Try a different category or clear your filters.',
         actionLabel: 'Clear filters',
-        onAction: () {
-          ref.read(browseFilterProvider.notifier).clearFilters();
-          context.go('/browse');
-        },
+        onAction: onClearFilters,
       );
     }
 

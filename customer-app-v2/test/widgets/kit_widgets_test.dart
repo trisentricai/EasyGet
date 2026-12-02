@@ -1,3 +1,4 @@
+import 'package:easyget/core/theme/app_icons.dart';
 import 'package:easyget/core/theme/app_theme.dart';
 import 'package:easyget/core/theme/tokens.dart';
 import 'package:easyget/core/widgets/address_card.dart';
@@ -51,7 +52,7 @@ void main() {
         category: Category(id: 2, name: 'Staples', slug: 'staples'),
       )));
 
-      expect(find.byIcon(Icons.grid_view_outlined), findsOneWidget);
+      expect(find.byIcon(AppIcons.browse), findsOneWidget);
     });
 
     testWidgets('grid card shows the scrim name and taps through',
@@ -201,7 +202,7 @@ void main() {
 
     testWidgets('EtaPill shows a timer + tabular minutes', (tester) async {
       await tester.pumpWidget(_host(const EtaPill(minutes: 12)));
-      expect(find.byIcon(Icons.timer_outlined), findsOneWidget);
+      expect(find.byIcon(AppIcons.timer), findsOneWidget);
       expect(find.text('12 min'), findsOneWidget);
     });
   });

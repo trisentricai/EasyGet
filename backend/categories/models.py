@@ -1,5 +1,27 @@
 from django.db import models
+from django.db.models import Count, Q
+from django.db.models.functions import Coalesce
 from django.utils.text import slugify
+
+
+def annotate_product_counts(queryset):
+    """Add a shopper-facing product count, including active child categories."""
+    return queryset.annotate(
+        product_count=Coalesce(
+            Count("products", filter=Q(products__is_active=True), distinct=True), 0
+        )
+        + Coalesce(
+            Count(
+                "children__products",
+                filter=Q(
+                    children__is_active=True,
+                    children__products__is_active=True,
+                ),
+                distinct=True,
+            ),
+            0,
+        )
+    )
 
 
 class Category(models.Model):

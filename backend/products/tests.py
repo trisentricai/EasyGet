@@ -810,3 +810,64 @@ class ProductBulkAndCsvTests(TestCase):
         )
         self.assertEqual(res.status_code, 400)
         self.assertIn("Missing required columns", res.data["detail"])
+
+
+class ProductCategoryTreeFilterTests(TestCase):
+    """PLP category filter is descendant-inclusive for parent hub slugs."""
+
+    def setUp(self):
+        self.client = APIClient()
+        self.store = Store.objects.create(
+            name="Tree Store", city="Pune", state="MH",
+            postal_code="411001", latitude=Decimal("18.5204"),
+            longitude=Decimal("73.8567"), is_active=True,
+        )
+        self.parent = Category.objects.create(
+            name="Fancy Items", slug="fancy-items", is_active=True, sort_order=0
+        )
+        self.child = Category.objects.create(
+            name="Jewellery", slug="fancy-items-jewellery",
+            parent=self.parent, is_active=True, sort_order=0,
+        )
+        self.hidden_child = Category.objects.create(
+            name="Hidden", slug="fancy-items-hidden",
+            parent=self.parent, is_active=False, sort_order=1,
+        )
+        self.other = Category.objects.create(
+            name="Footwear", slug="footwear", is_active=True, sort_order=1
+        )
+        self.direct = self._mk("Direct Item", self.parent)
+        self.child_item = self._mk("Child Item", self.child)
+        self.hidden_item = self._mk("Hidden Item", self.hidden_child)
+        self.other_item = self._mk("Shoe", self.other)
+
+    def _mk(self, name, category):
+        product = Product.objects.create(
+            name=name, category=category, is_active=True
+        )
+        variant = ProductVariant.objects.create(
+            product=product, name="std", sku=f"SKU-{product.slug[:10].upper()}",
+            price=Decimal("10.00"), is_active=True,
+        )
+        StockItem.objects.create(store=self.store, variant=variant, quantity=5)
+        return product
+
+    def _slugs(self, params):
+        res = self.client.get("/api/v1/products/", params)
+        self.assertEqual(res.status_code, 200, res.data)
+        return {row["slug"] for row in res.data["results"]}
+
+    def test_parent_slug_includes_direct_and_active_child_products(self):
+        slugs = self._slugs({"category": "fancy-items"})
+        self.assertIn(self.direct.slug, slugs)
+        self.assertIn(self.child_item.slug, slugs)
+        self.assertNotIn(self.hidden_item.slug, slugs)
+        self.assertNotIn(self.other_item.slug, slugs)
+
+    def test_child_slug_returns_only_its_own_products(self):
+        slugs = self._slugs({"category": "fancy-items-jewellery"})
+        self.assertIn(self.child_item.slug, slugs)
+        self.assertNotIn(self.direct.slug, slugs)
+
+    def test_unknown_slug_returns_empty(self):
+        self.assertEqual(self._slugs({"category": "does-not-exist"}), set())

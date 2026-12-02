@@ -1,9 +1,9 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/responsive.dart';
 import '../../../core/theme/tokens.dart';
@@ -115,7 +115,7 @@ class _Content extends ConsumerWidget {
                   key: const Key('profile-edit'),
                   onPressed: () =>
                       _EditProfileSheet.show(context, user),
-                  icon: const Icon(Icons.edit_outlined),
+                  icon: const Icon(AppIcons.edit),
                   color: scheme.onSurfaceVariant,
                 ),
               ],
@@ -126,31 +126,31 @@ class _Content extends ConsumerWidget {
             children: [
               _NavRow(
                 key: const Key('row-addresses'),
-                icon: Icons.location_on_outlined,
+                icon: AppIcons.location,
                 label: 'Addresses',
                 onTap: () => context.push('/addresses'),
               ),
               _NavRow(
                 key: const Key('row-wishlist'),
-                icon: Icons.favorite_border,
+                icon: AppIcons.heart,
                 label: 'Wishlist',
                 badge: '$wishlistCount',
                 onTap: () => context.push('/wishlist'),
               ),
               _NavRow(
-                icon: Icons.rate_review_outlined,
+                icon: AppIcons.review,
                 label: 'My reviews',
                 onTap: () => showAppSnackbar(
                     context, 'Reviews are coming soon.'),
               ),
               _NavRow(
-                icon: Icons.local_offer_outlined,
+                icon: AppIcons.coupon,
                 label: 'Coupons',
                 onTap: () =>
                     showAppSnackbar(context, 'Coupons are coming soon.'),
               ),
               _NavRow(
-                icon: Icons.payments_outlined,
+                icon: AppIcons.wallet,
                 label: 'Payments',
                 onTap: () => showAppSnackbar(
                     context, 'Saved payments are coming soon.'),
@@ -163,7 +163,7 @@ class _Content extends ConsumerWidget {
               const _ThemeRow(),
               const _NotificationsRow(),
               _NavRow(
-                icon: Icons.help_outline,
+                icon: AppIcons.help,
                 label: 'Help',
                 onTap: () => _HelpSheet.show(context),
               ),
@@ -253,7 +253,7 @@ class _NavRow extends StatelessWidget {
               ),
               const SizedBox(width: AppSpace.sm),
             ],
-            Icon(CupertinoIcons.chevron_right,
+            Icon(AppIcons.forward,
                 size: 16, color: scheme.onSurfaceVariant),
           ],
         ),
@@ -346,7 +346,7 @@ class _ThemeRow extends ConsumerWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(Icons.brightness_6_outlined,
+          Icon(AppIcons.appearance,
               size: 22, color: scheme.onSurfaceVariant),
           const SizedBox(width: AppSpace.lg),
           Expanded(
@@ -397,7 +397,7 @@ class _NotificationsRow extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
       child: Row(
         children: [
-          Icon(Icons.notifications_outlined,
+          Icon(AppIcons.notification,
               size: 22, color: scheme.onSurfaceVariant),
           const SizedBox(width: AppSpace.lg),
           Expanded(

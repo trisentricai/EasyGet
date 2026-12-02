@@ -1,6 +1,7 @@
+import { Fragment } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { navigate } from "../hooks/useHashRoute";
-import { asArray, listBrands, listCategories, type Category } from "../services/api";
+import { asArray, groupCategories, listBrands, listCategories, type Category } from "../services/api";
 import { brandNames, FALLBACK_BRANDS } from "../utils/brands";
 import { Icon } from "../components/icons";
 
@@ -44,6 +45,14 @@ export function CategorySidebar({
     staleTime: 5 * 60_000,
   });
   const categories = asArray<Category>(data);
+  // Hubs stay on the rail; a hub's collections open beneath it once the hash
+  // points at that hub or one of its children.
+  const { parents, childrenByParent } = groupCategories(categories);
+  const activeParent = parents.find(
+    (p) =>
+      p.slug === activeCategory ||
+      (childrenByParent.get(p.id) ?? []).some((c) => c.slug === activeCategory),
+  );
 
   // Brand facet shared with BrowsePage. React Query dedupes the request and
   // the 5-minute stale time keeps sidebar navigation instant. On failure the
@@ -95,21 +104,41 @@ export function CategorySidebar({
               />
               All categories
             </label>
-            {categories.map((c) => (
-              <label
-                key={c.id}
-                className={`filter-opt ${activeCategory === c.slug ? "on" : ""}`}
-              >
-                <input
-                  type="radio"
-                  name="f-cat"
-                  value={c.slug}
-                  checked={activeCategory === c.slug}
-                  onChange={() => onCategoryChange(c.slug)}
-                />
-                {c.name}
-              </label>
-            ))}
+            {parents.map((p) => {
+              const children = childrenByParent.get(p.id) ?? [];
+              const isSelf = activeCategory === p.slug;
+              return (
+                <Fragment key={p.id}>
+                  <label className={`filter-opt ${isSelf ? "on" : ""}`}>
+                    <input
+                      type="radio"
+                      name="f-cat"
+                      value={p.slug}
+                      checked={isSelf}
+                      onChange={() => onCategoryChange(p.slug)}
+                    />
+                    {p.name}
+                  </label>
+                  {activeParent?.id === p.id
+                    ? children.map((c) => (
+                        <label
+                          key={c.id}
+                          className={`filter-opt sub ${activeCategory === c.slug ? "on" : ""}`}
+                        >
+                          <input
+                            type="radio"
+                            name="f-cat"
+                            value={c.slug}
+                            checked={activeCategory === c.slug}
+                            onChange={() => onCategoryChange(c.slug)}
+                          />
+                          {c.name}
+                        </label>
+                      ))
+                    : null}
+                </Fragment>
+              );
+            })}
           </div>
         </div>
 

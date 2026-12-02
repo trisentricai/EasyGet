@@ -1,3 +1,4 @@
+import 'package:easyget/core/theme/app_icons.dart';
 import 'package:easyget/core/theme/app_theme.dart';
 import 'package:easyget/core/theme/storefront_appearance.dart';
 import 'package:easyget/features/catalog/presentation/widgets/price_block.dart';
@@ -76,7 +77,7 @@ void main() {
       final price = tester.widget<Text>(find.text('₹289'));
       expect(price.style!.fontFeatures, contains(const FontFeature.tabularFigures()));
       expect(find.text('₹349'), findsOneWidget);
-      expect(find.text('Save ₹60 · 17% off'), findsOneWidget);
+      expect(find.text('₹60 OFF'), findsOneWidget);
       expect(find.text('SALE'), findsNothing);
     });
 
@@ -97,7 +98,7 @@ void main() {
         _host(RatingPill(rating: 4.3, count: 212, onTap: () => taps++)),
       );
 
-      expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+      expect(find.byIcon(AppIcons.star), findsOneWidget);
       expect(find.text('4.3'), findsOneWidget);
       expect(find.text('(212)'), findsOneWidget);
 
@@ -152,8 +153,9 @@ void main() {
       expect(find.text('₹289'), findsOneWidget);
       expect(find.byKey(const Key('qty-add')), findsOneWidget);
       expect(find.byKey(const Key('rating-pill')), findsOneWidget);
-      // Obsidian glass discount badge on the image.
-      expect(find.text('−17%'), findsOneWidget);
+      // The measured saving line sits under the photo, not as an overlay.
+      expect(find.text('₹60 OFF'), findsOneWidget);
+      expect(find.text('−17%'), findsNothing);
     });
 
     testWidgets('cards never use GPU blur layers', (tester) async {
@@ -294,8 +296,8 @@ void main() {
     });
 
     test('gridAspect matches the fixed card anatomy', () {
-      // 180px column → 225px image + 180px slots.
-      expect(ProductCard.gridAspect(180), closeTo(180 / 405, 0.001));
+      // 180px column → 180px square image + 114px text slots.
+      expect(ProductCard.gridAspect(180), closeTo(180 / 294, 0.001));
     });
 
     testWidgets('card heart toggles the wishlist', (tester) async {
@@ -307,13 +309,13 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+      expect(find.byIcon(AppIcons.heart), findsOneWidget);
       await tester.tap(find.byKey(const Key('card-heart-amul-butter')));
       await tester.pumpAndSettle();
 
       expect(wishlist.toggles.single,
           {'slug': 'amul-butter', 'hearted': false});
-      expect(find.byIcon(Icons.favorite), findsOneWidget);
+      expect(find.byIcon(AppIcons.heartSelected), findsOneWidget);
     });
 
     testWidgets('card heart failure is announced, never silent',
@@ -330,7 +332,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Could not update your wishlist.'), findsOneWidget);
-      expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+      expect(find.byIcon(AppIcons.heart), findsOneWidget);
     });
   });
 

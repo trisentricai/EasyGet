@@ -100,7 +100,7 @@ class _Body extends ConsumerWidget {
       return EmptyState(
         title: 'Your cart is empty',
         body: 'Add something fresh before checking out.',
-        actionLabel: 'Browse products',
+        actionLabel: 'Explore categories',
         onAction: () => context.go('/browse'),
       );
     }

@@ -170,7 +170,7 @@ void main() {
     await _pumpWishlist(tester, repo: _FakeWishlistRepo());
 
     expect(find.text('No saved items yet'), findsOneWidget);
-    await tester.tap(find.text('Browse products'));
+    await tester.tap(find.text('Explore categories'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('browse-page')), findsOneWidget);
   });

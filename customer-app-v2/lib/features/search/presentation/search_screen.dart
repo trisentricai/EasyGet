@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/responsive.dart';
 import '../../../core/theme/tokens.dart';
@@ -208,7 +209,7 @@ class _SearchField extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
           child: Row(
             children: [
-              Icon(Icons.search,
+              Icon(AppIcons.search,
                   color: scheme.onSurfaceVariant, size: 22),
               const SizedBox(width: AppSpace.md),
               Expanded(
@@ -236,7 +237,7 @@ class _SearchField extends StatelessWidget {
                 onPressed: onMic,
                 tooltip: listening ? 'Stop listening' : 'Voice search',
                 icon: Icon(
-                  listening ? Icons.stop_circle : Icons.mic_none,
+                  listening ? AppIcons.stop : AppIcons.mic,
                   color: listening
                       ? scheme.error
                       : scheme.onSurfaceVariant,
@@ -251,7 +252,7 @@ class _SearchField extends StatelessWidget {
                     : IconButton(
                         key: const Key('search-clear'),
                         onPressed: onClear,
-                        icon: const Icon(Icons.close),
+                        icon: const Icon(AppIcons.close),
                         iconSize: 20,
                         visualDensity: VisualDensity.compact,
                         color: scheme.onSurfaceVariant,
@@ -314,7 +315,7 @@ class _EmptyMode extends ConsumerWidget {
             const SizedBox(height: AppSpace.xl),
           ],
           if (cats.isNotEmpty) ...[
-            const _RowLabel(label: 'Browse categories'),
+            const _RowLabel(label: 'Categories'),
             const SizedBox(height: AppSpace.sm),
             // Trendy 2-column image grid (deliberately different from the
             // home track and the old row list): photo, scrim name, count.
@@ -346,7 +347,12 @@ class _EmptyMode extends ConsumerWidget {
             const SectionHeader(title: 'Recently viewed'),
             const SizedBox(height: AppSpace.sm),
             SizedBox(
-              height: 336,
+              height: 148 /
+                      ProductCard.gridAspect(
+                        148,
+                        textScale: AppResponsive.textScale(context),
+                      ) +
+                  4,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: views.length,
@@ -436,7 +442,7 @@ class _SuggestionsList extends StatelessWidget {
       separatorBuilder: (_, _) => const Divider(height: 1, indent: AppSpace.xxl),
       itemBuilder: (_, i) => ListTile(
         key: Key('suggestion-$i'),
-        leading: Icon(Icons.search,
+        leading: Icon(AppIcons.search,
             size: 20, color: scheme.onSurfaceVariant),
         title: Text(suggestions[i],
             style: AppTypography.body(scheme.onSurface)),
@@ -614,8 +620,11 @@ class _ViewsRail extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final views = ref.watch(recentlyViewedProvider);
     if (views.isEmpty) return const SizedBox.shrink();
+    final textScale = AppResponsive.textScale(context);
+    final railHeight =
+        132 / ProductCard.gridAspect(132, textScale: textScale) + 46;
     return Container(
-      height: 336,
+      height: railHeight,
       padding: const EdgeInsets.only(top: AppSpace.sm),
       decoration: BoxDecoration(
         border: Border(

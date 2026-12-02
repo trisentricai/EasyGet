@@ -512,6 +512,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.1.2"
+  iconly_plus:
+    dependency: "direct main"
+    description:
+      name: iconly_plus
+      sha256: b49c3cdea2edd10330030d2ca5647419c3a522300e0f0ba3764e62ed82913010
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.7"
   intl:
     dependency: "direct main"
     description:

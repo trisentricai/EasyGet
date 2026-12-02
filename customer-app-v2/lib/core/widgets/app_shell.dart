@@ -8,8 +8,8 @@ import 'bottom_nav.dart';
 import 'search_bar.dart';
 
 /// The persistent shell every tab renders inside: body swaps per branch,
-/// the flat BottomNav auto-hides on downward vertical scroll and reappears on
-/// upward scroll.
+/// the floating BottomNav capsule auto-hides on downward vertical scroll and
+/// reappears on upward scroll.
 class EasyGetShell extends StatefulWidget {
   const EasyGetShell({super.key, required this.navigationShell});
 
@@ -46,11 +46,20 @@ class _EasyGetShellState extends State<EasyGetShell> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  void didUpdateWidget(covariant EasyGetShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
     final branch = widget.navigationShell.currentIndex;
     if (_lastBranch != branch) {
       _lastBranch = branch;
       _navVisible = true;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final branch = widget.navigationShell.currentIndex;
+    if (_lastBranch == -1) {
+      _lastBranch = branch;
     }
 
     return Scaffold(

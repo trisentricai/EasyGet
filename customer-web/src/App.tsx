@@ -9,6 +9,7 @@ import { href, navigate, useHashRoute } from "./hooks/useHashRoute";
 import {
   ApiError,
   asArray,
+  groupCategories,
   listCategories,
   setUnauthorizedHandler,
   type Category,
@@ -499,6 +500,15 @@ function CategoryStrip({
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
   const drag = useRef<{ startX: number; startScroll: number; moved: boolean } | null>(null);
+  // Storefront navigation is hub-only; children open from their parent's page.
+  const hubs = groupCategories(categories).parents;
+  // A child category's PLP highlights its parent hub in the strip.
+  const activeHubSlug = (() => {
+    if (!activeCategory) return undefined;
+    const match = categories.find((c) => c.slug === activeCategory);
+    if (!match || !match.is_subcategory) return activeCategory;
+    return categories.find((c) => c.id === match.parent)?.slug ?? activeCategory;
+  })();
 
   const updateArrows = useCallback(() => {
     const el = scrollerRef.current;
@@ -567,12 +577,12 @@ function CategoryStrip({
         onMouseLeave={endDrag}
         onClickCapture={onClickCapture}
       >
-        {categories.map((c) => (
+        {hubs.map((c) => (
           <a
             key={c.slug}
             className="catstrip-item"
             href={href(`browse?category=${c.slug}`)}
-            aria-current={activeRoute === "browse" && activeCategory === c.slug ? "page" : undefined}
+            aria-current={activeRoute === "browse" && activeHubSlug === c.slug ? "page" : undefined}
           >
             <span className="catstrip-dot">{c.name.slice(0, 1).toUpperCase()}</span>
             <span>{c.name}</span>

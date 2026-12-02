@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/tokens.dart';
 
@@ -104,7 +105,7 @@ class _QtyStepperState extends State<QtyStepper> {
     final plusButton = IconButton(
       key: const Key('qty-plus'),
       onPressed: atCap ? null : () => _emit(_qty + 1),
-      icon: const Icon(Icons.add),
+      icon: const Icon(AppIcons.plus),
       iconSize: 18,
       visualDensity: VisualDensity.compact,
       color: Colors.white,
@@ -133,7 +134,7 @@ class _QtyStepperState extends State<QtyStepper> {
           IconButton(
             key: const Key('qty-minus'),
             onPressed: () => _emit(_qty - 1),
-            icon: const Icon(Icons.remove),
+            icon: const Icon(AppIcons.minus),
             iconSize: 18,
             visualDensity: VisualDensity.compact,
             color: Colors.white,

@@ -47,10 +47,11 @@ class AppResponsive {
     return (factor.isFinite && factor > 1.0) ? factor : 1.0;
   }
 
-  /// Extra bottom scroll clearance for tab screens rendered behind the
-  /// flat [EasyGetBottomNav] (`extendBody: true`).
+  /// Extra bottom scroll clearance for tab screens rendered inside
+  /// [EasyGetShell] (`extendBody: true` already adds the bottom nav height to
+  /// `MediaQuery.paddingOf(context).bottom`).
   static double bottomNavClearance(BuildContext context) =>
-      88 + MediaQuery.paddingOf(context).bottom;
+      MediaQuery.paddingOf(context).bottom + 24;
 }
 
 /// Centers single-column flows on wide screens (tablets/landscape) so lines

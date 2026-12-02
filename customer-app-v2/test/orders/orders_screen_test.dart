@@ -49,7 +49,8 @@ class _FakeOrdersRepo implements OrdersRepository {
   Future<Order> create(
           {required int cartId,
           required String deliveryAddress,
-          String? instructions}) =>
+          String? instructions,
+          String? couponCode}) =>
       throw UnimplementedError();
   @override
   Future<Map<String, dynamic>> invoice(int id) =>

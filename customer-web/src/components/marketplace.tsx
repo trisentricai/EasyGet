@@ -3,6 +3,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import {
   asArray,
   errText,
+  groupCategories,
   resolveImageUrl,
   listCategories,
   listProductsPaged,
@@ -316,7 +317,7 @@ export function DealsRail() {
   );
 }
 
-/** All categories as tappable cards. Shares the ["categories"] cache with
+/** Parent hubs as tappable cards. Shares the ["categories"] cache with
  *  the header strip and browse filters — one fetch per session visit. */
 export function CategoryRail() {
   const { data } = useQuery({
@@ -324,7 +325,8 @@ export function CategoryRail() {
     queryFn: listCategories,
     staleTime: 5 * 60_000,
   });
-  const cats = asArray(data);
+  // Hubs only; child collections are a click deeper on the hub page.
+  const cats = groupCategories(asArray(data)).parents;
   if (!cats.length) return null;
   return (
     <Section

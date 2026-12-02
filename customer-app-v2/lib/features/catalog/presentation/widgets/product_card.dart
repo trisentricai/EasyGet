@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/storefront_appearance.dart';
 import '../../../../core/theme/tokens.dart';
@@ -18,8 +19,8 @@ import 'rating_pill.dart';
 
 /// DESIGN §11.2 — one card, three densities, one Add system.
 ///
-/// Rail/grid cards use FIXED internal slots (name 38 + brand line 18 +
-/// price 48 + gaps) so every card in a row/rail measures identically no
+/// Rail/grid cards use FIXED internal slots (name 39 + brand line 18 +
+/// price 45 + gaps) so every card in a row/rail measures identically no
 /// matter how long the product name is — rows can never stagger or overflow.
 /// [gridSlotsHeight] is the fixed trailing height; [gridAspect] derives the
 /// GridView childAspectRatio for any column width.
@@ -44,11 +45,13 @@ class ProductCard extends ConsumerWidget {
     this.glassBlurIntensity,
   });
 
-  static const double imageAspect = 1.25; // 4:5
-  static const double nameSlotHeight = 38;
+  // Measured from the real app: square product photo, price/OFF line directly
+  // beneath it, then a two-line name and pack size. ADD sits over the photo.
+  static const double imageAspect = 1; // square, as in the Android app
+  static const double nameSlotHeight = 39;
   static const double brandSlotHeight = 18;
-  static const double priceSlotHeight = 64;
-  static const double gridSlotsHeight = 180;
+  static const double priceSlotHeight = 45;
+  static const double gridSlotsHeight = 114; // price 45 + 8 + name 39 + 4 + pack 18
 
   static double gridAspect(double itemWidth, {double textScale = 1.0}) {
     final scaledSlots = gridSlotsHeight * (textScale > 1.0 ? textScale : 1.0);
@@ -119,13 +122,13 @@ class ProductCard extends ConsumerWidget {
     int inCartQty = 0,
     bool glass = true,
     double blur = 16,
+    Widget? addOverlay,
   }) {
     final colors = Theme.of(context).freshColors;
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
-      child: AspectRatio(
-        aspectRatio: aspect,
-        child: Stack(
+    return AspectRatio(
+      aspectRatio: aspect,
+      child: LayoutBuilder(
+        builder: (context, constraints) => Stack(
           fit: StackFit.expand,
           children: [
             Container(
@@ -136,40 +139,26 @@ class ProductCard extends ConsumerWidget {
               ),
               clipBehavior: Clip.antiAlias,
               child: product.primaryImage == null
-                  ? Icon(Icons.image_outlined, color: colors.faint)
+                  ? Icon(AppIcons.image, color: colors.faint)
                   : CachedNetworkImage(
                       imageUrl: product.primaryImage!,
                       fit: BoxFit.cover,
                       placeholder: (_, _) => Container(color: colors.sunken),
                       errorWidget: (_, _, _) => Icon(
-                        Icons.image_not_supported_outlined,
+                        AppIcons.imageBroken,
                         color: colors.faint,
                       ),
                     ),
             ),
-            if (product.ratingCount > 0 || product.discountPercent > 0)
+            // The real app puts the saving under the photo, not over it.
+            if (product.ratingCount > 0)
               Positioned(
                 top: AppSpace.sm,
                 left: AppSpace.sm,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (product.ratingCount > 0)
-                      RatingPill(
-                        rating: product.ratingAvg,
-                        count: product.ratingCount,
-                        compact: true,
-                      ),
-                    if (product.ratingCount > 0 && product.discountPercent > 0)
-                      const SizedBox(width: 6),
-                    if (product.discountPercent > 0)
-                      _GlassPill(
-                        key: Key('card-discount-${product.slug}'),
-                        label: '−${product.discountPercent}%',
-                        enabled: glass,
-                        blur: blur,
-                      ),
-                  ],
+                child: RatingPill(
+                  rating: product.ratingAvg,
+                  count: product.ratingCount,
+                  compact: true,
                 ),
               ),
             // Hearts on browsable cards (rail/grid). Line cards (cart) and
@@ -200,6 +189,20 @@ class ProductCard extends ConsumerWidget {
                   blur: blur,
                 ),
               ),
+            if (addOverlay != null)
+              Positioned(
+                right: AppSpace.sm,
+                bottom: AppSpace.sm,
+                // Positioned children are unbounded; the added bar uses
+                // Expanded, so give it the photo's finite width first.
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: (constraints.maxWidth - AppSpace.sm * 2)
+                        .clamp(0.0, double.infinity),
+                  ),
+                  child: addOverlay,
+                ),
+              ),
           ],
         ),
       ),
@@ -225,32 +228,7 @@ class ProductCard extends ConsumerWidget {
     return PressableScale(
       key: const Key('product-card'),
       onTap: _handleTap,
-      child: SizedBox(
-        width: width,
-        child: _cardSurface(
-          context,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _image(
-                context,
-                aspect: 4 / 5,
-                inCartQty: inCartQty,
-                glass: glass,
-                blur: blur,
-              ),
-              const SizedBox(height: AppSpace.md),
-              _nameSlot(context),
-              _brandSlot(context),
-              const SizedBox(height: AppSpace.sm),
-              _priceSlot(context),
-              const SizedBox(height: AppSpace.md),
-              _quickAddControl(),
-            ],
-          ),
-        ),
-      ),
+      child: SizedBox(width: width, child: _browsable(context, inCartQty, glass, blur)),
     );
   }
 
@@ -258,50 +236,47 @@ class ProductCard extends ConsumerWidget {
     return PressableScale(
       key: const Key('product-card'),
       onTap: _handleTap,
-      child: SizedBox(
-        width: width,
-        child: _cardSurface(
-          context,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _image(
-                context,
-                aspect: 1,
-                inCartQty: inCartQty,
-                glass: glass,
-                blur: blur,
-              ),
-              const SizedBox(height: AppSpace.md),
-              _nameSlot(context),
-              _brandSlot(context),
-              const SizedBox(height: AppSpace.sm),
-              _priceSlot(context),
-              const SizedBox(height: AppSpace.md),
-              _quickAddControl(),
-            ],
+      child: SizedBox(width: width, child: _browsable(context, inCartQty, glass, blur)),
+    );
+  }
+
+  /// Zepto card anatomy: square photo with ADD over its lower-right corner,
+  /// then price + `₹X OFF`, name and pack size. No card chrome or soft blur.
+  Widget _browsable(BuildContext context, int inCartQty, bool glass, double blur) {
+    final hasQuickAdd = onQuickAdd != null;
+    return _cardSurface(
+      context,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _image(
+            context,
+            aspect: imageAspect,
+            inCartQty: inCartQty,
+            glass: glass,
+            blur: blur,
+            addOverlay: hasQuickAdd ? _quickAddControl() : null,
           ),
-        ),
+          const SizedBox(height: AppSpace.sm),
+          _priceSlot(context),
+          const SizedBox(height: AppSpace.xs),
+          _nameSlot(context),
+          _brandSlot(context),
+          if (!hasQuickAdd) ...[
+            const SizedBox(height: AppSpace.md),
+            _quickAddControl(),
+          ],
+        ],
       ),
     );
   }
 
-  /// Flat white card with a hairline edge, matching Zepto's utilitarian
-  /// surfaces. No GPU BackdropFilter and no soft floating shadow: Impeller on
-  /// the target Android GPU leaks nested blurs full-screen, and depth here
-  /// comes from the hard offset shadows on the ADD / price controls instead.
+  /// Flat white card surface. Depth comes from the hard-offset ADD/price
+  /// controls, never a GPU blur (Impeller leaks blurs on the target device).
   Widget _cardSurface(BuildContext context, {required Widget child}) {
     final colors = Theme.of(context).freshColors;
-    return Container(
-      padding: const EdgeInsets.all(AppSpace.md),
-      decoration: BoxDecoration(
-        color: colors.glassSurface,
-        borderRadius: BorderRadius.circular(AppRadii.card),
-        border: Border.all(color: colors.glassBorder, width: 1),
-      ),
-      child: child,
-    );
+    return ColoredBox(color: colors.glassSurface, child: child);
   }
 
   Widget _line(BuildContext context) {
@@ -324,12 +299,12 @@ class ProductCard extends ConsumerWidget {
             ),
             clipBehavior: Clip.antiAlias,
             child: product.primaryImage == null
-                ? Icon(Icons.image_outlined, color: colors.faint)
+                ? Icon(AppIcons.image, color: colors.faint)
                 : CachedNetworkImage(
                     imageUrl: product.primaryImage!,
                     fit: BoxFit.cover,
                     errorWidget: (_, _, _) => Icon(
-                      Icons.image_not_supported_outlined,
+                      AppIcons.imageBroken,
                       color: colors.faint,
                     ),
                   ),
@@ -367,7 +342,7 @@ class ProductCard extends ConsumerWidget {
     return base * (factor.isFinite && factor > 1 ? factor : 1);
   }
 
-  /// Reserved 2-line name slot (38dp at 1×): short names leave air, long
+  /// Reserved 2-line name slot (39dp at 1×): short names leave air, long
   /// names clamp, and the slot grows with Dynamic Type.
   Widget _nameSlot(BuildContext context) {
     return ConstrainedBox(
@@ -396,7 +371,7 @@ class ProductCard extends ConsumerWidget {
     );
   }
 
-  /// Reserved price slot (64dp at 1×): keeps the save line in the same place
+  /// Reserved price slot (45dp at 1×): keeps the save line in the same place
   /// for discounted and full-price cards, but lets large text breathe.
   Widget _priceSlot(BuildContext context) {
     return ConstrainedBox(
@@ -514,7 +489,7 @@ class _AddedBar extends StatelessWidget {
                 unawaited(HapticFeedback.lightImpact());
                 onDecrement();
               },
-              icon: const Icon(Icons.remove),
+              icon: const Icon(AppIcons.minus),
               iconSize: 18,
               visualDensity: VisualDensity.compact,
               color: scheme.primary,
@@ -537,7 +512,7 @@ class _AddedBar extends StatelessWidget {
                 unawaited(HapticFeedback.lightImpact());
                 onIncrement();
               },
-              icon: const Icon(Icons.add),
+              icon: const Icon(AppIcons.plus),
               iconSize: 18,
               visualDensity: VisualDensity.compact,
               color: scheme.primary,
@@ -551,9 +526,8 @@ class _AddedBar extends StatelessWidget {
   }
 }
 
-/// Single-shot ADD control (same compact footprint as the stepper's Add state
-/// so rows never jump). White fill, pink outline and a hard pink offset — the
-/// measured Zepto card affordance.
+/// Single-shot ADD control over the photo (32×18dp in the real app). White
+/// fill, pink outline and a hard pink offset — no blur, no soft elevation.
 class _QuickAddPill extends StatefulWidget {
   const _QuickAddPill({required this.onAdd});
 
@@ -586,7 +560,7 @@ class _QuickAddPillState extends State<_QuickAddPill> {
       button: true,
       label: 'Add',
       child: Container(
-        height: 34,
+        height: 22,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppRadii.button),
           boxShadow: [
@@ -600,15 +574,15 @@ class _QuickAddPillState extends State<_QuickAddPill> {
         child: OutlinedButton(
           onPressed: _busy ? null : _tap,
           style: OutlinedButton.styleFrom(
-            minimumSize: const Size(56, 34),
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
+            minimumSize: const Size(52, 22),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
             backgroundColor: scheme.surface,
             side: BorderSide(color: scheme.primary),
             foregroundColor: scheme.primary,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadii.button),
             ),
-            textStyle: AppTypography.label(scheme.primary),
+            textStyle: AppTypography.label(scheme.primary, size: 11),
           ),
           child: _busy
               ? SizedBox(
@@ -619,7 +593,7 @@ class _QuickAddPillState extends State<_QuickAddPill> {
                     color: scheme.primary,
                   ),
                 )
-              : const Text('Add'),
+              : const Text('ADD'),
         ),
       ),
     );

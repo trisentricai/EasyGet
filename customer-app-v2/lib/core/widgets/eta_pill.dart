@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_icons.dart';
 import '../theme/app_typography.dart';
 import '../theme/tokens.dart';
 
@@ -26,7 +27,7 @@ class EtaPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.timer_outlined,
+          Icon(AppIcons.timer,
               size: compact ? 14 : 16, color: colors.marigold),
           const SizedBox(width: 4),
           Text('$minutes min',

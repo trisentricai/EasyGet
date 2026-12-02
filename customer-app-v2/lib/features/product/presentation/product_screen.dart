@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_bar.dart';
@@ -178,6 +179,10 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
                     discountPercent: detail.discountPercent,
                     priceSize: 18,
                   ),
+                  if (detail.offers.isNotEmpty) ...[
+                    const SizedBox(height: AppSpace.md),
+                    _OfferChips(offers: detail.offers),
+                  ],
                   const SizedBox(height: AppSpace.lg),
                   _VariantSelector(
                     variants: variants,
@@ -347,7 +352,7 @@ class _Gallery extends StatelessWidget {
           Container(
             color: colors.sunken,
             child: urls.isEmpty
-                ? Icon(Icons.image_outlined, size: 64, color: colors.faint)
+                ? Icon(AppIcons.image, size: 64, color: colors.faint)
                 : PageView.builder(
                     itemCount: urls.length,
                     onPageChanged: onPage,
@@ -356,7 +361,7 @@ class _Gallery extends StatelessWidget {
                       imageUrl: urls[i],
                       fit: BoxFit.cover,
                       errorWidget: (_, _, _) => Icon(
-                        Icons.image_not_supported_outlined,
+                        AppIcons.imageBroken,
                         size: 64,
                         color: colors.faint,
                       ),
@@ -395,7 +400,7 @@ class _Gallery extends StatelessWidget {
             child: SafeArea(
               bottom: false,
               child: _RoundButton(
-                icon: Icons.arrow_back,
+                icon: AppIcons.back,
                 onTap: onBack,
               ),
             ),
@@ -491,7 +496,7 @@ class _VariantSelector extends StatelessWidget {
               child: Text('${selected.name} · ₹${_rupees(selected.price)}',
                   style: AppTypography.bodyMedium(scheme.onSurface)),
             ),
-            Icon(Icons.keyboard_arrow_down, color: scheme.onSurfaceVariant),
+            Icon(AppIcons.dropdown, color: scheme.onSurfaceVariant),
           ],
         ),
       );
@@ -757,8 +762,8 @@ class _ReviewsBlock extends ConsumerWidget {
                     onPressed: () => onRating(i),
                     icon: Icon(
                       i <= rating
-                          ? Icons.star
-                          : Icons.star_border,
+                          ? AppIcons.star
+                          : AppIcons.starOutline,
                       color: colors.marigold,
                     ),
                     visualDensity: VisualDensity.compact,
@@ -856,7 +861,7 @@ class _ReviewCard extends StatelessWidget {
                           size: 11)),
                 ),
               const SizedBox(width: AppSpace.sm),
-              Icon(Icons.star, size: 14, color: colors.marigold),
+              Icon(AppIcons.star, size: 14, color: colors.marigold),
               const SizedBox(width: 2),
               Text('${review.rating}',
                   style: AppTypography.tabularSmall(
@@ -876,6 +881,57 @@ class _ReviewCard extends StatelessWidget {
                     scheme.onSurfaceVariant)),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Real PDP offers (`offers[]`, top-5 active coupons from the backend).
+/// Tapping copies the code so it can be applied in the cart; no client-side
+/// discount is invented here.
+class _OfferChips extends StatelessWidget {
+  const _OfferChips({required this.offers});
+
+  final List<Offer> offers;
+
+  String _label(Offer offer) {
+    final kind = offer.discountType?.toUpperCase();
+    if (kind == 'PERCENT' || kind == 'PERCENTAGE') {
+      return '${offer.discountValue.toInt()}% off · ${offer.code}';
+    }
+    if (kind == 'FIXED') {
+      return '₹${offer.discountValue.toInt()} off · ${offer.code}';
+    }
+    if (offer.name?.isNotEmpty ?? false) {
+      return '${offer.name} · ${offer.code}';
+    }
+    return 'Save with ${offer.code}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).freshColors;
+    return SizedBox(
+      height: 40,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+        itemCount: offers.length,
+        separatorBuilder: (_, _) => const SizedBox(width: AppSpace.sm),
+        itemBuilder: (_, i) {
+          final offer = offers[i];
+          return ActionChip(
+            key: Key('offer-${offer.code}'),
+            label: Text(_label(offer),
+                style: AppTypography.caption(colors.success)),
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: offer.code));
+              if (context.mounted) {
+                showAppSnackbar(context, 'Code ${offer.code} copied');
+              }
+            },
+          );
+        },
       ),
     );
   }
@@ -1041,11 +1097,22 @@ class _StickyBarState extends ConsumerState<_StickyBar> {
   /// pending picker. No server call happens here.
   Widget _addPill(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final colors = Theme.of(context).freshColors;
     return KeyedSubtree(
       key: const ValueKey('phase-add'),
-      child: SizedBox(
-        height: 40,
-        child: OutlinedButton(
+      child: Container(
+        height: 48,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppRadii.button),
+          boxShadow: [
+            BoxShadow(
+              color: colors.primaryDark,
+              offset: const Offset(1, 1),
+              blurRadius: 0,
+            ),
+          ],
+        ),
+        child: FilledButton(
           key: const Key('pdp-add'),
           onPressed: () {
             unawaited(HapticFeedback.lightImpact());
@@ -1054,18 +1121,16 @@ class _StickyBarState extends ConsumerState<_StickyBar> {
               _pending = 1;
             });
           },
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(72, 40),
-            padding:
-                const EdgeInsets.symmetric(horizontal: AppSpace.lg),
-            side: BorderSide(color: scheme.primary),
-            foregroundColor: scheme.primary,
+          style: FilledButton.styleFrom(
+            backgroundColor: scheme.primary,
+            minimumSize: const Size(176, 48),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadii.button),
             ),
-            textStyle: AppTypography.label(scheme.primary),
+            textStyle: AppTypography.label(scheme.onPrimary, size: 14),
           ),
-          child: const Text('Add'),
+          child: const Text('ADD TO CART'),
         ),
       ),
     );

@@ -6,16 +6,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/cart/data/cart_repository.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_typography.dart';
 import '../theme/tokens.dart';
 
-/// Flat 5-tab bar for the noun routes: Home · Browse · Search · Cart · Orders.
+/// Floating glass-styled 3-tab capsule for Home · Category · Cart.
 ///
-/// Zepto's navigation is deliberately utilitarian — solid surface, hairline
-/// top divider, compact labels and a pink selected state. There is intentionally
-/// **no [BackdropFilter]**: Impeller on the target Android GPU leaks a nested
-/// blur across the whole screen. The shell keeps the existing auto-hide motion,
-/// so scrolling behaviour is unchanged while the material stays compatible.
+/// The capsule is inset from the screen edges with layered translucent fills
+/// and soft elevation. It intentionally avoids real backdrop or image blur:
+/// Impeller on the target Android GPU leaks a nested blur across the whole
+/// screen, so the frosted look is painted with alpha surfaces only. Auto-hide
+/// motion is unchanged.
 class EasyGetBottomNav extends ConsumerWidget {
   const EasyGetBottomNav({
     super.key,
@@ -26,31 +27,23 @@ class EasyGetBottomNav extends ConsumerWidget {
   final StatefulNavigationShell navigationShell;
   final bool visible;
 
+  static const _cartIndex = 2;
+
   static const _items = [
     (
       label: 'Home',
-      icon: Icons.storefront_outlined,
-      selectedIcon: Icons.storefront,
+      icon: AppIcons.home,
+      selectedIcon: AppIcons.homeSelected,
     ),
     (
-      label: 'Browse',
-      icon: Icons.grid_view_outlined,
-      selectedIcon: Icons.grid_view,
-    ),
-    (
-      label: 'Search',
-      icon: Icons.search,
-      selectedIcon: Icons.search,
+      label: 'Category',
+      icon: AppIcons.browse,
+      selectedIcon: AppIcons.browseSelected,
     ),
     (
       label: 'Cart',
-      icon: Icons.shopping_cart_outlined,
-      selectedIcon: Icons.shopping_cart,
-    ),
-    (
-      label: 'Orders',
-      icon: Icons.receipt_long_outlined,
-      selectedIcon: Icons.receipt_long,
+      icon: AppIcons.cart,
+      selectedIcon: AppIcons.cartSelected,
     ),
   ];
 
@@ -62,15 +55,43 @@ class EasyGetBottomNav extends ConsumerWidget {
     final colors = theme.freshColors;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
-    final bar = Container(
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLowest,
-        border: Border(top: BorderSide(color: colors.glassBorder)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 64,
+    final isDark = theme.brightness == Brightness.dark;
+    final bar = SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.lg,
+          0,
+          AppSpace.lg,
+          AppSpace.sm,
+        ),
+        child: Container(
+          key: const Key('easyget-floating-nav'),
+          height: 62,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadii.pill),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                colors.glassSurface.withValues(alpha: isDark ? 0.88 : 0.92),
+                colors.glassSurface.withValues(alpha: isDark ? 0.72 : 0.78),
+              ],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: scheme.shadow.withValues(alpha: isDark ? 0.45 : 0.18),
+                blurRadius: 22,
+                offset: const Offset(0, 10),
+              ),
+              BoxShadow(
+                color: scheme.primary.withValues(alpha: isDark ? 0.10 : 0.07),
+                blurRadius: 14,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
           child: Row(
             children: [
               for (var i = 0; i < _items.length; i++)
@@ -80,8 +101,8 @@ class EasyGetBottomNav extends ConsumerWidget {
                     icon: _items[i].icon,
                     selectedIcon: _items[i].selectedIcon,
                     selected: navigationShell.currentIndex == i,
-                    cartCount: i == 3 ? count : 0,
-                    isCart: i == 3,
+                    cartCount: i == _cartIndex ? count : 0,
+                    isCart: i == _cartIndex,
                     reduceMotion: reduceMotion,
                     onTap: () {
                       unawaited(HapticFeedback.lightImpact());
@@ -101,7 +122,7 @@ class EasyGetBottomNav extends ConsumerWidget {
     return IgnorePointer(
       ignoring: !visible,
       child: AnimatedSlide(
-        offset: visible ? Offset.zero : const Offset(0, 1.4),
+        offset: visible ? Offset.zero : const Offset(0, 1.8),
         duration: reduceMotion ? Duration.zero : AppMotion.base,
         curve: AppMotion.curve,
         child: AnimatedOpacity(
@@ -139,8 +160,8 @@ class _NavTabItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final colors = theme.freshColors;
     final fg = selected ? scheme.primary : scheme.onSurfaceVariant;
+    final isDark = theme.brightness == Brightness.dark;
 
     final iconWidget = isCart
         ? _CartIcon(count: cartCount, selected: selected)
@@ -159,8 +180,18 @@ class _NavTabItem extends StatelessWidget {
           margin: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
           decoration: BoxDecoration(
-            color: selected ? colors.primaryTint : Colors.transparent,
-            borderRadius: BorderRadius.circular(AppRadii.button),
+            color: selected
+                ? scheme.primary.withValues(alpha: isDark ? 0.18 : 0.10)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(AppRadii.pill),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: scheme.primary.withValues(alpha: 0.08),
+                      blurRadius: 8,
+                    ),
+                  ]
+                : null,
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -197,7 +228,7 @@ class _CartIcon extends StatelessWidget {
         ? theme.colorScheme.primary
         : theme.colorScheme.onSurfaceVariant;
     final icon = Icon(
-      selected ? Icons.shopping_cart : Icons.shopping_cart_outlined,
+      selected ? AppIcons.cartSelected : AppIcons.cart,
       size: 22,
       color: color,
     );

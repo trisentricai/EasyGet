@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/tokens.dart';
 
@@ -36,7 +37,7 @@ class RatingPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.star_rounded, size: compact ? 14 : 16, color: colors.marigold),
+          Icon(AppIcons.star, size: compact ? 14 : 16, color: colors.marigold),
           const SizedBox(width: 3),
           Text(
             rating.toStringAsFixed(1),

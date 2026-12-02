@@ -115,7 +115,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                     body: _showPast
                         ? 'Delivered and cancelled orders land here.'
                         : 'Your ongoing orders will show up here.',
-                    actionLabel: 'Browse products',
+                    actionLabel: 'Explore categories',
                     onAction: () => context.go('/browse'),
                   );
                 }

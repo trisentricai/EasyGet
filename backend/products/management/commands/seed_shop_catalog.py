@@ -1,8 +1,8 @@
 """Seed a merchant's catalog from the Shop Stock Checklist.
 
-Converts the 200-item Shop_Stock_Checklist (10 categories) into real platform
-data: global categories, tenant-owned products with one default variant, and
-per-store stock items.
+Converts the 200-item Shop_Stock_Checklist (10 parent categories, 36 child
+categories) into real platform data: a two-level global category tree,
+tenant-owned products with one default variant, and per-store stock items.
 
 Usage (from backend/, with the SQLite override like any local command):
 
@@ -13,6 +13,8 @@ Usage (from backend/, with the SQLite override like any local command):
 Idempotent: categories/products/stock that already exist are reused, so the
 command can be re-run safely. Variant prices are a placeholder (0 by default)
 until the merchant sets real prices; stock starts at --quantity (default 10).
+Re-runs also fill missing product galleries with curated category photos;
+existing merchant uploads are never replaced.
 """
 
 import json
@@ -26,6 +28,7 @@ from django.db.models import Q
 from categories.models import Category
 from common.seed_images import CATEGORY_IMAGE_URLS, HERO_IMAGE_URLS, ensure_image
 from inventory.models import StockItem
+from products.image_seed import ensure_product_images, format_image_stats
 from products.models import Product, ProductVariant
 from stores.models import Store
 from tenants.models import TenantMembership
@@ -33,6 +36,7 @@ from tenants.services import provision_tenant, resolve_tenant_for_create
 from storefront.models import SectionItem, StoreSection, StorefrontTheme
 
 CHECKLIST_PATH = Path(__file__).parent / "shop_stock_checklist.json"
+CHILD_CATEGORIES_PATH = Path(__file__).parent / "shop_stock_child_categories.json"
 DEFAULT_VARIANT_NAME = "1 unit"
 
 
@@ -110,26 +114,67 @@ class Command(BaseCommand):
 
         # 2. Walk the checklist ---------------------------------------------
         checklist = json.loads(CHECKLIST_PATH.read_text(encoding="utf-8"))
-        created = {"categories": 0, "products": 0, "variants": 0, "stock": 0}
-        reused = {"categories": 0, "products": 0}
+        child_map = json.loads(
+            CHILD_CATEGORIES_PATH.read_text(encoding="utf-8")
+        )
+        children_by_parent = {
+            block["parent"]: block["children"] for block in child_map
+        }
+        child_by_sno = {
+            sno: (block["parent"], child["name"])
+            for block in child_map
+            for child in block["children"]
+            for sno in child["snos"]
+        }
+        created = {
+            "categories": 0, "subcategories": 0, "products": 0,
+            "variants": 0, "stock": 0,
+        }
+        reused = {"categories": 0, "subcategories": 0, "products": 0}
         adopted = {"products": 0}
 
         for block in checklist:
-            category = Category.objects.filter(
-                slug=self._slug(block["category"])
-            ).first()
+            parent_slug = self._slug(block["category"])
+            category = Category.objects.filter(slug=parent_slug).first()
             if category is None:
                 created["categories"] += 1
                 if not dry_run:
                     category = Category.objects.create(
                         name=block["category"],
+                        slug=parent_slug,
                         sort_order=block["sort_order"],
                         is_active=True,
                     )
             else:
                 reused["categories"] += 1
 
+            children = {}
+            for position, child in enumerate(children_by_parent.get(block["category"], [])):
+                child_slug = f"{parent_slug}-{self._slug(child['name'])}"
+                child_category = Category.objects.filter(slug=child_slug).first()
+                if child_category is None:
+                    created["subcategories"] += 1
+                    if not dry_run:
+                        child_category = Category.objects.create(
+                            name=child["name"],
+                            slug=child_slug,
+                            parent=category,
+                            sort_order=position,
+                            is_active=True,
+                        )
+                else:
+                    reused["subcategories"] += 1
+                children[child["name"]] = child_category
+
             for entry in block["items"]:
+                parent_name, child_name = child_by_sno[entry["sno"]]
+                if parent_name != block["category"]:
+                    raise CommandError(
+                        f"SNo {entry['sno']} maps to {parent_name!r}, "
+                        f"not {block['category']!r}."
+                    )
+                child_category = children[child_name]
+
                 # Prefer an existing tenant-owned row; otherwise adopt a
                 # legacy platform product with the same name instead of
                 # creating a duplicate that can never be checked out.
@@ -145,7 +190,11 @@ class Command(BaseCommand):
                         adopted["products"] += 1
                         if not dry_run:
                             product.tenant = tenant
-                            product.save(update_fields=["tenant", "updated_at"])
+                            product.category = child_category
+                            product.save(update_fields=["tenant", "category", "updated_at"])
+                    elif not dry_run and product.category_id != child_category.id:
+                        product.category = child_category
+                        product.save(update_fields=["category", "updated_at"])
                     if dry_run:
                         continue
                     variant = (
@@ -177,7 +226,7 @@ class Command(BaseCommand):
                 product = Product.objects.create(
                     name=entry["name"],
                     tenant=tenant,
-                    category=category,
+                    category=child_category,
                     is_active=True,
                 )
                 variant = ProductVariant.objects.create(
@@ -203,6 +252,18 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(
             f"Created: {created} | Reused: {reused} | Adopted: {adopted}"
         ))
+
+        if not dry_run:
+            products = (
+                Product.objects.filter(tenant=tenant, is_active=True, images__isnull=True)
+                .select_related("category")
+                .prefetch_related("images")
+                .distinct()
+            )
+            stats = ensure_product_images(products)
+            self.stdout.write(
+                "Product imagery: " + format_image_stats(stats) + "."
+            )
 
         if not options["no_storefront"] and not dry_run:
             self._seed_storefront(store)
@@ -244,7 +305,8 @@ class Command(BaseCommand):
 
         category_grid, product_row = sections[1], sections[2]
         for position, category in enumerate(
-            Category.objects.order_by("sort_order", "id")[:8]
+            Category.objects.filter(parent__isnull=True)
+            .order_by("sort_order", "id")[:8]
         ):
             SectionItem.objects.create(
                 section=category_grid, item_type=SectionItem.ItemType.CATEGORY,

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/snackbar.dart';
 import 'wishlist_controller.dart';
@@ -47,7 +48,7 @@ class CardHeart extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.all(AppSpace.sm),
           child: Icon(
-            hearted ? Icons.favorite : Icons.favorite_border,
+            hearted ? AppIcons.heartSelected : AppIcons.heart,
             size: 18,
             color: hearted ? colors.danger : scheme.onSurface,
           ),

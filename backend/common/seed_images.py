@@ -64,6 +64,87 @@ CATEGORY_IMAGE_URLS: dict[str, str] = {
     "pc-category": _photo("photo-1496181133206-80ce9b88a853", width=800, height=800),
 }
 
+# Square catalog photos for products that arrive without gallery uploads.
+# A few pre-cropped options per category keep large seeded catalogs from
+# looking identical; selection is deterministic (see product_image_url).
+PRODUCT_IMAGE_URLS: dict[str, list[str]] = {
+    "fancy-items": [
+        _photo("photo-1515562141207-7a88fb7ce338", width=800, height=800),
+        _photo("photo-1511707171634-5f897ff02aa9", width=800, height=800),
+        _photo("photo-1523275335684-37898b6baf30", width=800, height=800),
+        _photo("photo-1546868871-7041f2a55e12", width=800, height=800),
+    ],
+    "footwear": [
+        _photo("photo-1600185365483-26d7a4cc7519", width=800, height=800),
+        _photo("photo-1549298916-b41d501d3772", width=800, height=800),
+        _photo("photo-1560769629-975ec94e6a86", width=800, height=800),
+    ],
+    "kitchen-tools": [
+        _photo("photo-1556909114-f6e7ad7d3136", width=800, height=800),
+        _photo("photo-1556911220-bff31c812dba", width=800, height=800),
+        _photo("photo-1584622650111-993a426fbf0a", width=800, height=800),
+    ],
+    "daily-usage-things": [
+        _photo("photo-1584622650111-993a426fbf0a", width=800, height=800),
+        _photo("photo-1594035910387-fea47794261f", width=800, height=800),
+        _photo("photo-1583947215259-38e31be8751f", width=800, height=800),
+    ],
+    "glass-items": [
+        _photo("photo-1544145945-f90425340c7e", width=800, height=800),
+        _photo("photo-1608571423902-eed4a5ad8108", width=800, height=800),
+    ],
+    "gift-items": [
+        _photo("photo-1549465220-1a8b9238cd48", width=800, height=800),
+        _photo("photo-1553062407-98eeb64c6a62", width=800, height=800),
+        _photo("photo-1590874103328-eac38a683ce7", width=800, height=800),
+    ],
+    "wall-frames": [
+        _photo("photo-1513519245088-0e12902e5a38", width=800, height=800),
+        _photo("photo-1494438639946-1ebd1d20bf85", width=800, height=800),
+        _photo("photo-1586023492125-27b2c045efd7", width=800, height=800),
+    ],
+    "grocery": [
+        _photo("photo-1542838132-92c53300491e", width=800, height=800),
+        _photo("photo-1604908176997-125f25cc6f3d", width=800, height=800),
+        _photo("photo-1540189549336-e6e99c3679fe", width=800, height=800),
+    ],
+    "kitchen-items-ss-aluminium-clay": [
+        _photo("photo-1556911220-bff31c812dba", width=800, height=800),
+        _photo("photo-1556909114-f6e7ad7d3136", width=800, height=800),
+    ],
+    "skin-care": [
+        _photo("photo-1602143407151-7111542de6e8", width=800, height=800),
+        _photo("photo-1526947425960-945c6e72858f", width=800, height=800),
+        _photo("photo-1556228720-195a672e8a03", width=800, height=800),
+    ],
+    "category": [
+        _photo("photo-1496181133206-80ce9b88a853", width=800, height=800),
+    ],
+    "pc-category": [
+        _photo("photo-1496181133206-80ce9b88a853", width=800, height=800),
+    ],
+}
+
+
+def product_image_url(category_slug: str | None, product_slug: str) -> str | None:
+    """Pick a stable starter photo for a product from its category pool.
+
+    Child category slugs are prefixed with their parent slug, so an unmapped
+    child falls back to the parent's curated pool rather than losing imagery.
+    """
+    slug = category_slug or ""
+    if slug not in PRODUCT_IMAGE_URLS and slug not in CATEGORY_IMAGE_URLS:
+        slug = next(
+            (parent for parent in PRODUCT_IMAGE_URLS if slug.startswith(f"{parent}-")),
+            slug,
+        )
+    urls = PRODUCT_IMAGE_URLS.get(slug)
+    if not urls:
+        return CATEGORY_IMAGE_URLS.get(slug)
+    digest = hashlib.sha1(product_slug.encode("utf-8")).hexdigest()
+    return urls[int(digest[:8], 16) % len(urls)]
+
+
 # Wide art for HERO/BANNER carousel slides.
 HERO_IMAGE_URLS: list[str] = [
     _photo("photo-1441986300917-64674bd600d8", width=1600, height=900),

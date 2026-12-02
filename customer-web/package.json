@@ -16,6 +16,7 @@
     "clsx": "^2.1.1",
     "react": "latest",
     "react-dom": "latest",
+    "react-iconly": "^2.2.10",
     "vite": "latest"
   },
   "devDependencies": {

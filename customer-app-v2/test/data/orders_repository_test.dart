@@ -118,6 +118,19 @@ void main() {
     expect(order.orderNumber, 'EG-1001');
   });
 
+  test('create forwards the applied coupon for server-side revalidation',
+      () async {
+    repo = build((_) async => _json('{"orders":$_listJson}'));
+
+    await repo.create(
+      cartId: 9,
+      deliveryAddress: '221B Baker St, Bengaluru 560001',
+      couponCode: 'FRESH10',
+    );
+
+    expect(seen.single.data['coupon_code'], 'FRESH10');
+  });
+
   test('cancel POSTs {reason}', () async {
     repo = build((_) async => _json(_listJson));
 

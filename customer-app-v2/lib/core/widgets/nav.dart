@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 /// Navigation law (binding — see `test/router/nav_test.dart` static guard):
-/// tab roots (`/home /browse /search /cart /orders`) ALWAYS go(), never
+/// tab roots (`/home /browse /cart`) ALWAYS go(), never
 /// push(). Pushing a StatefulShellRoute branch corrupts the page stack and
 /// trips the framework duplicate-page-key assertion (`navigator.dart:4032`).
 /// Detail screens ALWAYS push() so the system back button walks the stack.

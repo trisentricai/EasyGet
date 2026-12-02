@@ -107,7 +107,7 @@ class _EmptyCatalogRepo implements CatalogRepository {
       throw UnimplementedError();
 }
 
-/// Empty search backend: the Search tab renders its hint state in shell tests.
+/// Empty search backend: the standalone search screen renders its hint state.
 class _EmptySearchRepo implements SearchRepository {
   @override
   Future<List<String>> suggestions(String query,
@@ -185,27 +185,28 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
-  testWidgets('guest (no session) lands on /home and redirects to /login on Orders',
+  testWidgets('guest (no session) lands on /home with the 3-tab BottomNav',
       (tester) async {
     await _pumpApp(tester, signedIn: false);
     expect(find.text('Nothing here yet'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
-
-    await tester.tap(find.text('Orders'));
-    await tester.pumpAndSettle();
-    expect(find.text('Sign in'), findsOneWidget);
+    expect(find.text('Category'), findsOneWidget);
+    expect(find.text('Cart'), findsOneWidget);
+    expect(find.text('Search'), findsNothing);
+    expect(find.text('Orders'), findsNothing);
   });
 
-  testWidgets('signed-in lands on /home with the 5-tab BottomNav',
+  testWidgets('signed-in lands on /home with the 3-tab BottomNav',
       (tester) async {
     await _pumpApp(tester, signedIn: true);
 
     expect(find.text('Nothing here yet'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Browse'), findsOneWidget);
-    expect(find.text('Search'), findsOneWidget);
+    expect(find.text('Category'), findsOneWidget);
     expect(find.text('Cart'), findsOneWidget);
-    expect(find.text('Orders'), findsOneWidget);
+    expect(find.text('Browse'), findsNothing);
+    expect(find.text('Search'), findsNothing);
+    expect(find.text('Orders'), findsNothing);
   });
 
   testWidgets('home AppBar shows the address row + ETA pill slots',
@@ -227,14 +228,14 @@ void main() {
     expect(find.text('3'), findsOneWidget);
   });
 
-  testWidgets('tapping Browse switches branch and shows its placeholder',
+  testWidgets('tapping Category switches branch and shows all categories',
       (tester) async {
     await _pumpApp(tester, signedIn: true);
 
-    await tester.tap(find.text('Browse'));
+    await tester.tap(find.text('Category'));
     await tester.pumpAndSettle();
 
-    expect(find.text('No products here'), findsOneWidget);
+    expect(find.text('No categories yet'), findsOneWidget);
     expect(find.text('Nothing here yet'), findsNothing);
 
     await tester.tap(find.text('Home'));
@@ -242,7 +243,8 @@ void main() {
     expect(find.text('Nothing here yet'), findsOneWidget);
   });
 
-  testWidgets('tapping the SearchBar opens the /search tab', (tester) async {
+  testWidgets('tapping the SearchBar opens the standalone /search screen',
+      (tester) async {
     await _pumpApp(tester, signedIn: true);
 
     await tester.tap(find.byKey(const Key('app-search-bar')));

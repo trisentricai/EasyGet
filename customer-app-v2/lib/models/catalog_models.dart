@@ -60,7 +60,7 @@ class Category {
         name: (json['name'] ?? '') as String,
         slug: (json['slug'] ?? '') as String,
         parent: numToIntOrNull(json['parent']),
-        image: json['image'] as String?,
+        image: (json['icon'] ?? json['image']) as String?,
         hasChildren: json['has_children'] == true,
         productCount: numToInt(json['product_count']),
       );

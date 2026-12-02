@@ -138,7 +138,9 @@ class StorefrontSection {
   factory StorefrontSection.fromJson(Map<String, dynamic> json) =>
       StorefrontSection(
         id: numToInt(json['id']),
-        type: (json['type'] ?? '') as String,
+        // The platform storefront API emits `section_type`; keep `type` for
+        // older/admin payloads and hand-written fixtures.
+        type: (json['section_type'] ?? json['type'] ?? '') as String,
         title: json['title'] as String?,
         subtitle: json['subtitle'] as String?,
         image: json['image'] as String?,

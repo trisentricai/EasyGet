@@ -358,10 +358,43 @@ export type Category = {
   id: number;
   name: string;
   slug: string;
-  description: string;
+  description?: string;
+  /** Parent hub id; null for a top-level category. */
+  parent?: number | null;
+  is_subcategory?: boolean;
+  has_children?: boolean;
+  /** Descendant-inclusive product count for hubs. */
+  product_count?: number;
   /** Category icon path (relative) or absolute URL; null when none uploaded. */
   icon?: string | null;
 };
+
+export type CategoryGroups = {
+  parents: Category[];
+  childrenByParent: Map<number, Category[]>;
+};
+
+/**
+ * Split the flat `/categories/` payload into hubs and their children, keeping
+ * the API order. The list is intentionally unpaginated (~46 rows), so clients
+ * group it themselves instead of walking the tree with extra requests.
+ */
+export function groupCategories(categories: Category[]): CategoryGroups {
+  const parents: Category[] = [];
+  const childrenByParent = new Map<number, Category[]>();
+  for (const category of categories) {
+    const isChild = category.is_subcategory === true || category.parent != null;
+    if (!isChild) {
+      parents.push(category);
+      continue;
+    }
+    if (category.parent == null) continue;
+    const list = childrenByParent.get(category.parent) ?? [];
+    list.push(category);
+    childrenByParent.set(category.parent, list);
+  }
+  return { parents, childrenByParent };
+}
 
 export type Product = {
   id: number;

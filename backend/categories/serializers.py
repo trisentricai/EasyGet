@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from common.serializers import AbsoluteImageField
 
-from .models import Category
+from .models import Category, annotate_product_counts
 
 
 class CategoryDetailSerializer(serializers.ModelSerializer):
@@ -33,7 +33,7 @@ class CategoryDetailSerializer(serializers.ModelSerializer):
     icon = AbsoluteImageField(required=False, allow_null=True)
 
     def get_children(self, obj):
-        kids = obj.children.filter(is_active=True)
+        kids = annotate_product_counts(obj.children.filter(is_active=True))
         if not kids.exists():
             return []
         return CategoryListSerializer(kids, many=True, context=self.context).data

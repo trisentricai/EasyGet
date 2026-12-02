@@ -96,13 +96,28 @@ void main() {
     expect(find.text('HOME'), findsOneWidget);
   });
 
+  test('floating bottom nav shows Home/Category/Cart without borders or blur',
+      () {
+    final source = File('lib/core/widgets/bottom_nav.dart').readAsStringSync();
+    expect(source, contains("Key('easyget-floating-nav')"));
+    expect(source, contains("label: 'Home'"));
+    expect(source, contains("label: 'Category'"));
+    expect(source, contains("label: 'Cart'"));
+    expect(source, isNot(contains("label: 'Browse'")));
+    expect(source, isNot(contains("label: 'Search'")));
+    expect(source, isNot(contains("label: 'Orders'")));
+    expect(source.contains('Border.all('), isFalse);
+    expect(source.contains('BackdropFilter'), isFalse);
+    expect(source.contains('ImageFilter.blur'), isFalse);
+  });
+
   test('no code pushes tab roots (duplicate page keys)', () {
     // Pushing a StatefulShellRoute branch (go_router) trips the framework
     // duplicate-page-key assertion (navigator.dart:4032). Tabs go();
     // details push(). Query strings and deeper paths (/browse/all,
     // /product/x) are fine — only the exact tab roots are banned.
     final pattern =
-        RegExp(r"\.push\('/(home|browse|search|cart|orders)(\?[^']*)?'\)");
+        RegExp(r"\.push\('/(home|browse|cart)(\?[^']*)?'\)");
     final offenders = <String>[];
     for (final entry in Directory('lib').listSync(recursive: true)) {
       final file = File(entry.path);

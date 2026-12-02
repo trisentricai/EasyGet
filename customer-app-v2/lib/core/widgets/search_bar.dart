@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../theme/app_icons.dart';
 import '../theme/app_typography.dart';
 import '../theme/tokens.dart';
 
@@ -40,14 +41,15 @@ class AppSearchBar extends StatelessWidget implements PreferredSizeWidget {
                   color: scheme.outline.withValues(alpha: 0.6),
                 ),
               ),
-              padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
               child: Row(
                 children: [
-                  Icon(Icons.search, color: scheme.onSurfaceVariant, size: 22),
-                  const SizedBox(width: AppSpace.md),
+                  Icon(AppIcons.search,
+                      color: scheme.onSurfaceVariant, size: 20),
+                  const SizedBox(width: AppSpace.sm),
                   Expanded(
                     child: Text(
-                      'Search atta, milk, soap…',
+                      'Search "Milk"',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.body(scheme.onSurfaceVariant),
@@ -58,7 +60,7 @@ class AppSearchBar extends StatelessWidget implements PreferredSizeWidget {
                       key: const Key('app-search-mic'),
                       onPressed: onMic,
                       icon: Icon(
-                        Icons.mic_none,
+                        AppIcons.mic,
                         color: scheme.onSurfaceVariant,
                         size: 22,
                       ),
@@ -66,7 +68,7 @@ class AppSearchBar extends StatelessWidget implements PreferredSizeWidget {
                     )
                   else
                     Icon(
-                      Icons.mic_none,
+                      AppIcons.mic,
                       color: scheme.onSurfaceVariant,
                       size: 22,
                     ),

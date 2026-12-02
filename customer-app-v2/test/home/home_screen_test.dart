@@ -1,8 +1,11 @@
 import 'package:easyget/core/theme/app_theme.dart';
 import 'package:easyget/features/addresses/data/address_repository.dart';
+import 'package:easyget/features/cart/presentation/cart_controller.dart';
 import 'package:easyget/features/catalog/data/catalog_repository.dart';
+import 'package:easyget/features/delivery/presentation/delivery_eta.dart';
 import 'package:easyget/features/home/presentation/home_screen.dart';
 import 'package:easyget/models/address_model.dart';
+import 'package:easyget/models/cart_models.dart';
 import 'package:easyget/models/catalog_models.dart';
 import 'package:easyget/models/pincode_model.dart';
 import 'package:easyget/models/storefront_models.dart';
@@ -210,6 +213,40 @@ class _FakeCatalogRepo implements CatalogRepository {
       throw UnimplementedError();
 }
 
+/// Mirrors the live `/storefront/platform/` payload: promo sections arrive as
+/// `section_type`, not `type`, and carry titles plus images.
+class _LiveBannerRepo extends _FakeCatalogRepo {
+  @override
+  Future<StorefrontRender> platformStorefront() async =>
+      StorefrontRender.fromJson({
+        'store': {'name': 'EASYGET', 'slug': 'easyget'},
+        'theme': const <String, dynamic>{},
+        'sections': [
+          {
+            'id': 24,
+            'section_type': 'HERO',
+            'title': 'Monsoon deals',
+            'image': 'https://example.com/monsoon.webp',
+            'items': const <Map<String, dynamic>>[],
+          },
+          {
+            'id': 25,
+            'section_type': 'BANNER',
+            'title': 'Fresh picks, every day',
+            'image': 'https://example.com/fresh.webp',
+            'items': const <Map<String, dynamic>>[],
+          },
+          {
+            'id': 27,
+            'section_type': 'BANNER',
+            'title': 'A little style, every day',
+            'image': 'https://example.com/style.webp',
+            'items': const <Map<String, dynamic>>[],
+          },
+        ],
+      });
+}
+
 class _FakeAddressRepo implements AddressRepository {
   @override
   Future<List<Address>> list() async => const [
@@ -236,10 +273,20 @@ class _FakeAddressRepo implements AddressRepository {
   Future<Address> setDefault(int id) => throw UnimplementedError();
 }
 
+class _StaticCartController extends CartController {
+  _StaticCartController(this._cart);
+
+  final CartViewState _cart;
+
+  @override
+  CartViewState build() => _cart;
+}
+
 Future<void> _pumpHome(
   WidgetTester tester,
   _FakeCatalogRepo repo, {
   AddressRepository? addresses,
+  CartViewState cart = const CartViewState(),
 }) async {
   final router = GoRouter(
     initialLocation: '/home',
@@ -271,6 +318,7 @@ Future<void> _pumpHome(
     ProviderScope(
       overrides: [
         catalogRepositoryProvider.overrideWithValue(repo),
+        cartControllerProvider.overrideWith(() => _StaticCartController(cart)),
         if (addresses != null)
           addressRepositoryProvider.overrideWithValue(addresses),
       ],
@@ -286,15 +334,15 @@ Future<void> _pumpHome(
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
-  testWidgets('renders ticker, carousel, 8 categories + See all, rails, story',
+  testWidgets('renders ticker, 8 categories + See all, rails, story, no banners',
       (tester) async {
     await _pumpHome(tester, _FakeCatalogRepo());
 
     expect(find.text('Free delivery over ₹499'), findsOneWidget);
-    // Banner carousel + full-bleed hero banner.
-    expect(find.byType(PageView), findsNWidgets(2));
-    expect(find.byKey(const Key('carousel-dot-0')), findsOneWidget);
-    expect(find.byKey(const Key('carousel-dot-1')), findsOneWidget);
+    // Storefront BANNER/HERO sections are omitted from Home.
+    expect(find.byType(PageView), findsNothing);
+    expect(find.byKey(const Key('carousel-dot-0')), findsNothing);
+    expect(find.byKey(const Key('carousel-dot-1')), findsNothing);
 
     expect(find.text('Shop by category'), findsOneWidget);
     expect(find.text('Cat 1'), findsOneWidget);
@@ -314,6 +362,79 @@ void main() {
     expect(find.text('Our story'), findsOneWidget);
   });
 
+  testWidgets('Home uses the measured Zepto shell and inert engagement tiles',
+      (tester) async {
+    final cart = CartViewState(
+      items: [
+        CartItem(
+          id: 1,
+          variantId: 11,
+          variantLabel: '200 g',
+          variantName: '200 g',
+          price: 498,
+          quantity: 1,
+          lineTotal: 498,
+        ),
+      ],
+      subtotal: 498,
+      totalItems: 1,
+      loading: false,
+    );
+    await _pumpHome(
+      tester,
+      _FakeCatalogRepo(),
+      addresses: _FakeAddressRepo(),
+      cart: cart,
+    );
+
+    expect(find.text('Search "Milk"'), findsOneWidget);
+    expect(find.byKey(const Key('home-eta-pill')), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((w) => w is DeliveryEtaPill && w.flat),
+      findsOneWidget,
+    );
+    expect(find.text('2 days'), findsOneWidget);
+
+    // Visual-only tiles are disabled: no balances, points or prizes.
+    expect(find.byKey(const Key('rewards-soon-0')), findsOneWidget);
+    expect(find.text('Soon'), findsNWidgets(3));
+    expect(
+      find.ancestor(
+        of: find.byKey(const Key('rewards-soon-0')),
+        matching: find.byWidgetPredicate(
+            (w) => w is IgnorePointer && w.ignoring),
+      ),
+      findsWidgets,
+    );
+
+    // Real server-cart strip + floating cart, both above the bottom nav.
+    expect(find.byKey(const Key('free-delivery-strip')), findsOneWidget);
+    expect(find.text('Shop for ₹1, Unlock free delivery'), findsOneWidget);
+    expect(find.byKey(const Key('floating-cart')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('floating-cart')),
+        matching: find.text('Cart'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('live section_type promo banners are hidden on Home',
+      (tester) async {
+    final repo = _LiveBannerRepo();
+    final render = await repo.platformStorefront();
+    expect(render.sections.map((s) => s.type).toList(),
+        ['HERO', 'BANNER', 'BANNER']);
+
+    await _pumpHome(tester, repo);
+
+    expect(find.text('Monsoon deals'), findsNothing);
+    expect(find.text('Fresh picks, every day'), findsNothing);
+    expect(find.text('A little style, every day'), findsNothing);
+    expect(find.byType(PageView), findsNothing);
+  });
+
   testWidgets('See all pushes BrowseScreen; system back returns Home',
       (tester) async {
     await _pumpHome(tester, _FakeCatalogRepo());
@@ -321,7 +442,10 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('See all'),
       500,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.descendant(
+        of: find.byType(SingleChildScrollView),
+        matching: find.byType(Scrollable),
+      ).first,
     );
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('See all'));
@@ -339,7 +463,10 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Amul Butter'),
       500,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.descendant(
+        of: find.byType(SingleChildScrollView),
+        matching: find.byType(Scrollable),
+      ).first,
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Amul Butter'));
@@ -408,7 +535,10 @@ void main() {
     await tester.scrollUntilVisible(
       find.byKey(const Key('all-products-more')),
       500,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.descendant(
+        of: find.byType(SingleChildScrollView),
+        matching: find.byType(Scrollable),
+      ).first,
     );
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.byKey(const Key('all-products-more')));

@@ -62,7 +62,7 @@ class WishlistScreen extends ConsumerWidget {
             return EmptyState(
               title: 'No saved items yet',
               body: 'Tap a heart on any product to keep it here.',
-              actionLabel: 'Browse products',
+              actionLabel: 'Explore categories',
               onAction: () => context.go('/browse'),
             );
           }

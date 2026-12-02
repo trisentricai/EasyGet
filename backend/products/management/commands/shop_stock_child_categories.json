@@ -1,0 +1,88 @@
+[
+  {
+    "parent": "Fancy Items",
+    "children": [
+      { "name": "Jewellery", "snos": [1, 2, 3, 4, 5, 13, 14, 17] },
+      { "name": "Hair Accessories", "snos": [6, 16] },
+      { "name": "Bags, Belts & Watches", "snos": [8, 10, 12, 19] },
+      { "name": "Fancy Accessories", "snos": [7, 9, 11, 15, 18, 20] }
+    ]
+  },
+  {
+    "parent": "Footwear",
+    "children": [
+      { "name": "Everyday Footwear", "snos": [21, 22, 25, 27, 32, 36, 40] },
+      { "name": "Formal & Party Footwear", "snos": [23, 26, 33, 34, 37] },
+      { "name": "Sports & Casual Footwear", "snos": [24, 35, 38] },
+      { "name": "Boots & Specialty Footwear", "snos": [28, 29, 30, 31, 39] }
+    ]
+  },
+  {
+    "parent": "Kitchen Tools",
+    "children": [
+      { "name": "Cutting & Prep Tools", "snos": [41, 42, 43, 44, 45, 49, 57, 58] },
+      { "name": "Openers & Mashers", "snos": [46, 47, 48, 50, 59, 60] },
+      { "name": "Cooking & Serving Tools", "snos": [51, 52, 53, 54] },
+      { "name": "Measuring & Straining", "snos": [55, 56] }
+    ]
+  },
+  {
+    "parent": "Daily Usage Things",
+    "children": [
+      { "name": "Personal Care", "snos": [61, 62, 76, 77, 78, 79] },
+      { "name": "Home Cleaning", "snos": [63, 64, 65, 66, 67] },
+      { "name": "Household Utilities", "snos": [68, 69, 70, 71, 72, 73] },
+      { "name": "Travel & Weather", "snos": [74, 75, 80] }
+    ]
+  },
+  {
+    "parent": "Glass Items",
+    "children": [
+      { "name": "Drinking Glasses", "snos": [81, 84, 90, 91, 92] },
+      { "name": "Cups, Mugs & Jugs", "snos": [82, 83, 85, 97] },
+      { "name": "Bowls, Plates & Serving", "snos": [86, 87, 93, 94] },
+      { "name": "Storage & Decor", "snos": [88, 89, 95, 96, 98, 99, 100] }
+    ]
+  },
+  {
+    "parent": "Gift Items",
+    "children": [
+      { "name": "Gift Sets & Hampers", "snos": [101, 103, 104, 105, 106, 118] },
+      { "name": "Personalized Gifts", "snos": [102, 107, 108, 117, 120] },
+      { "name": "Decorative Gifts", "snos": [109, 115, 116, 119] },
+      { "name": "Stationery & Packaging", "snos": [110, 111, 112, 113, 114] }
+    ]
+  },
+  {
+    "parent": "Wall Frames",
+    "children": [
+      { "name": "Photo Frames", "snos": [121, 122, 125, 126, 127] },
+      { "name": "Art Prints", "snos": [123, 124, 129, 137] },
+      { "name": "Specialty Frames", "snos": [128, 130, 131, 132, 133, 134, 135, 136] },
+      { "name": "Shelves & Custom Frames", "snos": [138, 139, 140] }
+    ]
+  },
+  {
+    "parent": "Grocery",
+    "children": [
+      { "name": "Staples", "snos": [141, 142, 143, 144, 145, 146] },
+      { "name": "Spices & Beverages", "snos": [147, 148, 149] },
+      { "name": "Snacks & Breakfast", "snos": [150, 151, 155, 156] },
+      { "name": "Packaged & Condiments", "snos": [152, 153, 154, 157, 158, 159, 160] }
+    ]
+  },
+  {
+    "parent": "Kitchen Items (SS Aluminium Clay)",
+    "children": [
+      { "name": "Metal Cookware & Dining", "snos": [161, 162, 163, 164, 165, 166, 170, 171, 172, 174, 175, 176, 178, 179, 180] },
+      { "name": "Clay Cookware", "snos": [167, 168, 169, 173, 177] }
+    ]
+  },
+  {
+    "parent": "Skin Care",
+    "children": [
+      { "name": "Face Care", "snos": [181, 182, 183, 184, 185, 186, 191, 192, 193, 194, 195, 196, 197] },
+      { "name": "Body & Hair Care", "snos": [187, 188, 189, 190, 198, 199, 200] }
+    ]
+  }
+]

@@ -88,7 +88,7 @@ Widget _placeholder(String route) => Scaffold(
       body: Center(child: Text('EASYGET · $route')),
     );
 
-/// The 5 tab branches (DESIGN §11.5) hosted by [StatefulShellRoute] so tab
+/// The 3 tab branches (DESIGN §11.5) hosted by [StatefulShellRoute] so tab
 /// state survives switching. Finished screens render directly; the rest are
 /// keyed placeholders until their plan replaces them screen-by-screen.
 final _shellBranches = <StatefulShellBranch>[
@@ -111,24 +111,8 @@ final _shellBranches = <StatefulShellBranch>[
   StatefulShellBranch(
     routes: [
       GoRoute(
-        path: '/search',
-        builder: (_, _) => const SearchScreen(),
-      ),
-    ],
-  ),
-  StatefulShellBranch(
-    routes: [
-      GoRoute(
         path: '/cart',
         builder: (_, _) => const CartScreen(),
-      ),
-    ],
-  ),
-  StatefulShellBranch(
-    routes: [
-      GoRoute(
-        path: '/orders',
-        builder: (_, _) => const OrdersScreen(),
       ),
     ],
   ),
@@ -143,6 +127,9 @@ final _routes = <RouteBase>[
         EasyGetShell(navigationShell: navigationShell),
     branches: _shellBranches,
   ),
+  // Standalone routes for screens no longer pinned to the bottom nav.
+  GoRoute(path: '/search', builder: (_, _) => const SearchScreen()),
+  GoRoute(path: '/orders', builder: (_, _) => const OrdersScreen()),
   GoRoute(path: '/checkout', builder: (_, _) => const CheckoutScreen()),
   // Top-level (outside the shell) Browse: the Home "See all" pushes here so
   // system back returns to Home. The tab target stays untouched.
@@ -150,7 +137,10 @@ final _routes = <RouteBase>[
     path: '/browse/all',
     builder: (context, state) {
       final category = state.uri.queryParameters['category'];
-      return BrowseScreen(key: ValueKey('browse-all-$category'));
+      return BrowseScreen(
+        key: ValueKey('browse-all-$category'),
+        showAllProducts: true,
+      );
     },
   ),
   GoRoute(path: '/account', builder: (_, _) => const AccountScreen()),

@@ -4,10 +4,13 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/responsive.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_bar.dart';
+import '../../../core/widgets/cart_strips.dart';
+import '../../../core/widgets/rewards_placeholder.dart';
 import '../../../core/widgets/search_bar.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../delivery/presentation/delivery_eta.dart';
@@ -75,20 +78,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     final appBar = EasyGetAppBar(
       addressRow: const _HomeAddressRow(),
-      etaPill: const KeyedSubtree(
-        key: Key('home-eta-pill'),
-        child: DeliveryEtaPill(),
-      ),
       actions: [
         const _BellAction(),
         IconButton(
           key: const Key('home-account'),
           onPressed: () => context.push('/account'),
-          icon: const Icon(Icons.account_circle_outlined),
+          icon: const Icon(AppIcons.account),
           tooltip: 'Account',
         ),
       ],
-      bottom: AppSearchBar(
+      bottom: _HomeSearchRow(
         onMic: () => context.go('/search?listen=1'),
       ),
     );
@@ -140,6 +139,58 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
+/// Measured home search row: the search field takes ~225dp and a small
+/// promotional banner occupies the remaining ~90dp. The banner is a visual
+/// placeholder only — no reward, balance or invented offer is advertised.
+class _HomeSearchRow extends StatelessWidget implements PreferredSizeWidget {
+  const _HomeSearchRow({required this.onMic});
+
+  final VoidCallback onMic;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(64);
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final colors = Theme.of(context).freshColors;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.lg, AppSpace.sm, AppSpace.lg, AppSpace.sm),
+      child: Row(
+        children: [
+          Expanded(child: AppSearchBar(onMic: onMic)),
+          const SizedBox(width: AppSpace.sm),
+          SizedBox(
+            width: 72,
+            height: 48,
+            child: Semantics(
+              enabled: false,
+              label: 'Fresh deals banner',
+              child: IgnorePointer(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: colors.primaryTint,
+                    borderRadius: BorderRadius.circular(AppRadii.button),
+                    border: Border.all(color: colors.glassBorder),
+                  ),
+                  child: Center(
+                    child: Text(
+                      'Fresh\ndeals',
+                      textAlign: TextAlign.center,
+                      style: AppTypography.label(scheme.primary, size: 11),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Bell with the unread-count badge → notifications inbox.
 class _BellAction extends ConsumerWidget {
   const _BellAction();
@@ -151,7 +202,7 @@ class _BellAction extends ConsumerWidget {
     final icon = IconButton(
       key: const Key('home-notifications'),
       onPressed: () => context.push('/notifications'),
-      icon: const Icon(Icons.notifications_outlined),
+      icon: const Icon(AppIcons.notification),
       tooltip: 'Notifications',
     );
     if (unread <= 0) return icon;
@@ -185,15 +236,19 @@ class _HomeAddressRow extends ConsumerWidget {
         key: const Key('home-address-row'),
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.location_on_outlined, size: 20, color: scheme.primary),
+          Icon(AppIcons.location, size: 20, color: scheme.primary),
           const SizedBox(width: 6),
           Flexible(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Deliver to',
-                    style: AppTypography.caption(scheme.onSurfaceVariant)),
+                // Measured from the real app: ETA on its own line above the
+                // address, both left-aligned under the status bar.
+                const KeyedSubtree(
+                  key: Key('home-eta-pill'),
+                  child: DeliveryEtaPill(flat: true),
+                ),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -203,7 +258,7 @@ class _HomeAddressRow extends ConsumerWidget {
                           overflow: TextOverflow.ellipsis,
                           style: AppTypography.bodyMedium(scheme.onSurface)),
                     ),
-                    Icon(Icons.keyboard_arrow_down,
+                    Icon(AppIcons.dropdown,
                         size: 18, color: scheme.onSurfaceVariant),
                   ],
                 ),
@@ -273,12 +328,14 @@ String sectionKind(StorefrontSection section) {
   if (items.any((i) => (i.categorySlug ?? '').isNotEmpty)) {
     return 'CATEGORY_GRID';
   }
+  // Image-led sections are banners even when the backend omits a type;
+  // checking the image first keeps titled promos out of Home.
   if (items.any((i) => (i.image ?? '').isNotEmpty)) return 'BANNER';
+  if ((section.image ?? '').isNotEmpty) return 'BANNER';
   if ((section.title ?? '').isNotEmpty ||
       (section.subtitle ?? '').isNotEmpty) {
     return 'PROMO';
   }
-  if ((section.image ?? '').isNotEmpty) return 'BANNER';
   return 'SKIP';
 }
 
@@ -295,54 +352,81 @@ class _HomeContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Storefront BANNER/HERO sections are intentionally omitted: Home starts
+    // with real catalogue and category content instead of promo carousels.
+    const hiddenKinds = {'HERO', 'BANNER', 'IMAGE_GALLERY'};
+    final sections = render.sections
+        .where((s) => !hiddenKinds.contains(sectionKind(s)))
+        .toList(growable: false);
     final hasProductRows =
-        render.sections.any((s) => sectionKind(s) == 'PRODUCT_ROW');
-    return RefreshIndicator(
-      onRefresh: onRefresh,
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (render.ticker != null && render.ticker!.items.isNotEmpty)
-              _TickerLine(text: render.ticker!.items.first),
-            for (final entry in render.sections.asMap().entries) ...[
-              if (entry.key > 0)
-                const SizedBox(height: AppSpace.md),
-              _SectionBody(section: entry.value),
-            ],
-            if (categories.isNotEmpty) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                    AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.sm),
-                child: SectionHeader(
-                  title: 'Shop by category',
-                  onSeeAll: () => context.push('/browse/all'),
-                ),
-              ),
-              _CategoryGrid(categories: categories),
-            ],
-            // The storefront carries no product rows on this backend: fall
-            // back to catalog rails so Home always shows products.
-            if (!hasProductRows) ...[
-              _FallbackRail(
-                title: 'Hot sales',
-                provider: hotSalesProvider,
-              ),
-              _FallbackRail(
-                title: 'Top rated',
-                provider: topRatedProvider,
-              ),
-              _FallbackRail(
-                title: 'New arrivals',
-                provider: newArrivalsProvider,
-              ),
-            ],
-            const _AllProducts(),
-            SizedBox(height: AppResponsive.bottomNavClearance(context)),
-          ],
+        sections.any((s) => sectionKind(s) == 'PRODUCT_ROW');
+    return Stack(
+      children: [
+        RefreshIndicator(
+          onRefresh: onRefresh,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (render.ticker != null && render.ticker!.items.isNotEmpty)
+                  _TickerLine(text: render.ticker!.items.first),
+                for (final entry in sections.asMap().entries) ...[
+                  if (entry.key > 0)
+                    const SizedBox(height: AppSpace.md),
+                  _SectionBody(section: entry.value),
+                ],
+                if (categories.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                        AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.sm),
+                    child: SectionHeader(
+                      title: 'Shop by category',
+                      onSeeAll: () => context.push('/browse/all'),
+                    ),
+                  ),
+                  _CategoryGrid(categories: categories),
+                ],
+                // Visual-only Engagement tiles from the real app. EasyGet has
+                // no reward endpoints, so they are disabled and labelled Soon.
+                const RewardsPlaceholder(),
+                // The storefront carries no product rows on this backend: fall
+                // back to catalog rails so Home always shows products.
+                if (!hasProductRows) ...[
+                  _FallbackRail(
+                    title: 'Hot sales',
+                    provider: hotSalesProvider,
+                  ),
+                  _FallbackRail(
+                    title: 'Top rated',
+                    provider: topRatedProvider,
+                  ),
+                  _FallbackRail(
+                    title: 'New arrivals',
+                    provider: newArrivalsProvider,
+                  ),
+                ],
+                const _AllProducts(),
+                SizedBox(height: AppResponsive.bottomNavClearance(context)),
+              ],
+            ),
+          ),
         ),
-      ),
+        Positioned(
+          left: AppSpace.sm,
+          right: AppSpace.lg,
+          bottom: MediaQuery.paddingOf(context).bottom + AppSpace.sm,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              const Expanded(child: CartFreeDeliveryStrip()),
+              const SizedBox(width: AppSpace.sm),
+              const CartFloatingButton(),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -357,18 +441,6 @@ class _SectionBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     switch (sectionKind(section)) {
-      case 'HERO':
-        return _BannerCarousel(
-          key: ValueKey('carousel-${section.id}'),
-          section: section,
-          hero: true,
-        );
-      case 'BANNER':
-      case 'IMAGE_GALLERY':
-        return _BannerCarousel(
-          key: ValueKey('carousel-${section.id}'),
-          section: section,
-        );
       case 'PRODUCT_ROW':
         return _ProductRail(section: section);
       case 'RICH_TEXT':
@@ -461,7 +533,7 @@ class _FallbackRail extends ConsumerWidget {
               child: SectionHeader(title: title),
             ),
             SizedBox(
-              height: 336,
+              height: 216,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding:
@@ -474,7 +546,7 @@ class _FallbackRail extends ConsumerWidget {
                   return ProductCard(
                     product: product,
                     density: ProductDensity.rail,
-                    width: 148,
+                    width: 100,
                     onTap: () =>
                         context.push('/product/${product.slug}'),
                     onQuickAdd: () =>
@@ -666,7 +738,7 @@ class _TickerLine extends StatelessWidget {
           horizontal: AppSpace.lg, vertical: AppSpace.sm),
       child: Row(
         children: [
-          Icon(Icons.local_offer_outlined, size: 16, color: colors.marigold),
+          Icon(AppIcons.offer, size: 16, color: colors.marigold),
           const SizedBox(width: AppSpace.sm),
           Expanded(
             child: Text(
@@ -678,106 +750,6 @@ class _TickerLine extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Banner carousel: 16:7 with dots. HERO sections render full-bleed
-/// (edge-to-edge, square corners); BANNER sections render as gutter cards.
-class _BannerCarousel extends StatefulWidget {
-  const _BannerCarousel({super.key, required this.section, this.hero = false});
-
-  final StorefrontSection section;
-  final bool hero;
-
-  @override
-  State<_BannerCarousel> createState() => _BannerCarouselState();
-}
-
-class _BannerCarouselState extends State<_BannerCarousel> {
-  final _controller = PageController();
-  int _index = 0;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).freshColors;
-    final items =
-        widget.section.items.where((i) => (i.image ?? '').isNotEmpty).toList();
-    if (items.isEmpty) return const SizedBox.shrink();
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        AspectRatio(
-          aspectRatio: 16 / 7,
-          child: PageView.builder(
-            controller: _controller,
-            itemCount: items.length,
-            onPageChanged: (i) => setState(() => _index = i),
-            itemBuilder: (_, i) {
-              final item = items[i];
-              final hero = widget.hero;
-              final slide = GestureDetector(
-                onTap:
-                    item.link == null ? null : () => context.go(item.link!),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: colors.sunken,
-                    borderRadius: BorderRadius.circular(
-                        hero ? 0 : AppRadii.image),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: CachedNetworkImage(
-                    imageUrl: item.image!,
-                    fit: BoxFit.cover,
-                    placeholder: (_, _) =>
-                        Container(color: colors.sunken),
-                    errorWidget: (_, _, _) => Icon(
-                      Icons.image_not_supported_outlined,
-                      color: colors.faint,
-                    ),
-                  ),
-                ),
-              );
-              if (hero) return slide;
-              return Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: AppSpace.lg),
-                child: slide,
-              );
-            },
-          ),
-        ),
-        if (items.length > 1) ...[
-          const SizedBox(height: AppSpace.sm),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              for (var i = 0; i < items.length; i++)
-                Container(
-                  key: Key('carousel-dot-$i'),
-                  width: i == _index ? 24 : 8,
-                  height: 8,
-                  margin:
-                      const EdgeInsets.symmetric(horizontal: 3),
-                  decoration: BoxDecoration(
-                    color: i == _index
-                        ? Theme.of(context).colorScheme.primary
-                        : colors.faint,
-                    borderRadius:
-                        BorderRadius.circular(AppRadii.pill),
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ],
     );
   }
 }
@@ -813,7 +785,7 @@ class _CategoryGrid extends StatelessWidget {
   }
 }
 
-/// Product rail: horizontal 148dp cards from section items.
+/// Product rail: horizontal 100dp cards from section items.
 class _ProductRail extends StatelessWidget {
   const _ProductRail({required this.section});
 
@@ -836,7 +808,12 @@ class _ProductRail extends StatelessWidget {
           child: SectionHeader(title: section.title ?? 'For you'),
         ),
         SizedBox(
-          height: 336,
+          height: 148 /
+                  ProductCard.gridAspect(
+                    148,
+                    textScale: AppResponsive.textScale(context),
+                  ) +
+              4,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
@@ -845,9 +822,16 @@ class _ProductRail extends StatelessWidget {
                 const SizedBox(width: AppSpace.md),
               itemBuilder: (_, i) {
                 final item = items[i];
+                final fallbackName = item.productSlug!
+                    .split('-')
+                    .where((w) => w.isNotEmpty)
+                    .map((w) => '${w[0].toUpperCase()}${w.substring(1)}')
+                    .join(' ');
                 final product = CatalogProduct(
                   id: item.id,
-                  name: item.caption ?? '',
+                  name: (item.caption?.trim().isNotEmpty ?? false)
+                      ? item.caption!.trim()
+                      : fallbackName,
                   slug: item.productSlug!,
                   mrp: item.productPrice,
                   basePrice: item.productPrice,
@@ -900,7 +884,7 @@ class _StoryBlock extends StatelessWidget {
                 fit: BoxFit.cover,
                 width: double.infinity,
                 errorWidget: (_, _, _) => Icon(
-                  Icons.image_not_supported_outlined,
+                  AppIcons.imageBroken,
                   color: colors.faint,
                 ),
               ),

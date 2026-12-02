@@ -1,4 +1,5 @@
 import 'package:easyget/core/network/api_exception.dart';
+import 'package:easyget/core/theme/app_icons.dart';
 import 'package:easyget/core/theme/app_theme.dart';
 import 'package:easyget/features/cart/data/cart_repository.dart';
 import 'package:easyget/features/catalog/data/catalog_repository.dart';
@@ -11,6 +12,7 @@ import 'package:easyget/models/pincode_model.dart';
 import 'package:easyget/models/review_model.dart';
 import 'package:easyget/models/storefront_models.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -39,6 +41,17 @@ ProductDetail _detail(String slug) {
           Variant(
               id: 11 + i, name: '${(i + 1) * 100} g', price: 199.0 + i * 45),
       ],
+      offers: slug == 'offers'
+          ? const [
+              Offer(
+                code: 'SAVE10',
+                name: 'Save 10',
+                description: 'Get 10% off',
+                discountType: 'PERCENT',
+                discountValue: 10,
+              ),
+            ]
+          : const [],
     );
 }
 
@@ -312,6 +325,14 @@ void main() {
     expect(find.text('Creamy farm butter.'), findsOneWidget);
     expect(find.text('Superb'), findsOneWidget);
     expect(find.byKey(const Key('pdp-heart')), findsOneWidget);
+    expect(find.text('ADD TO CART'), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.text('ADD TO CART'),
+        matching: find.byType(FilledButton),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('heart toggles the wishlist', (tester) async {
@@ -329,12 +350,12 @@ void main() {
           matching: find.byIcon(icon),
         );
 
-    expect(heartIcon(Icons.favorite_border), findsOneWidget);
+    expect(heartIcon(AppIcons.heart), findsOneWidget);
     await tester.tap(find.byKey(const Key('pdp-heart')));
     await tester.pumpAndSettle();
 
     expect(wishlist.toggles.single, {'slug': 'amul-butter', 'hearted': false});
-    expect(heartIcon(Icons.favorite), findsOneWidget);
+    expect(heartIcon(AppIcons.heartSelected), findsOneWidget);
   });
 
   testWidgets('inline variant switch swaps the price', (tester) async {
@@ -538,6 +559,41 @@ void main() {
     await tester.tap(find.text('Related Product'));
     await tester.pumpAndSettle();
     expect(find.text('Related Product'), findsOneWidget);
+  });
+
+  testWidgets('PDP shows real offer chips and copies their code',
+      (tester) async {
+    final copied = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          final text = (call.arguments as Map?)?['text'] as String?;
+          if (text != null) copied.add(text);
+        }
+        return null;
+      },
+    );
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null));
+
+    await _pumpPdp(
+      tester,
+      catalog: _FakeCatalogRepo(),
+      reviews: _FakeReviewsRepo(),
+      wishlist: _FakeWishlistRepo(),
+      cart: _FakeCartRepo(),
+      slug: 'offers',
+    );
+
+    expect(find.byKey(const Key('offer-SAVE10')), findsOneWidget);
+    expect(find.text('10% off · SAVE10'), findsOneWidget);
+
+    await _scrollTo(tester, find.byKey(const Key('offer-SAVE10')));
+    await tester.tap(find.byKey(const Key('offer-SAVE10')));
+    await tester.pumpAndSettle();
+    expect(copied, ['SAVE10']);
+    expect(find.text('Code SAVE10 copied'), findsOneWidget);
   });
 
   testWidgets('unrated products never show a 0.0 pill', (tester) async {

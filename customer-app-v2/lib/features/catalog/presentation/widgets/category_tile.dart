@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/config/app_config.dart';
+import '../../../../core/theme/app_icons.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/widgets/pressable_scale.dart';
@@ -45,11 +46,13 @@ class CategoryTile extends StatelessWidget {
     required this.category,
     this.onTap,
     this.size = 64,
+    this.showLabel = true,
   });
 
   final Category category;
   final VoidCallback? onTap;
   final double size;
+  final bool showLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -59,19 +62,26 @@ class CategoryTile extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _Avatar(image: category.image, size: size, categorySlug: category.slug),
-          const SizedBox(height: 4),
-          SizedBox(
-            width: size + 16,
-            child: Text(
-              category.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: AppTypography.caption(
-                  Theme.of(context).colorScheme.onSurface),
-            ),
+          _Avatar(
+            image: category.image,
+            size: size,
+            categorySlug: category.slug,
           ),
+          if (showLabel) ...[
+            const SizedBox(height: 4),
+            SizedBox(
+              width: size + 16,
+              child: Text(
+                category.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: AppTypography.caption(
+                  Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -103,16 +113,16 @@ class _Avatar extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: !hasImage
-          ? Icon(Icons.grid_view_outlined,
-              color: _categoryIconColor(context, categorySlug), size: size * 0.45)
+          ? Icon(
+              AppIcons.browse,
+              color: _categoryIconColor(context, categorySlug),
+              size: size * 0.45,
+            )
           : CachedNetworkImage(
               imageUrl: url,
               fit: BoxFit.cover,
-              errorWidget: (_, _, _) => Icon(
-                Icons.grid_view_outlined,
-                color: colors.faint,
-                size: size * 0.4,
-              ),
+              errorWidget: (_, _, _) =>
+                  Icon(AppIcons.browse, color: colors.faint, size: size * 0.4),
             ),
     );
   }
@@ -122,11 +132,7 @@ class _Avatar extends StatelessWidget {
 /// over a scrim and an optional count pill. The Search browser's trendy face
 /// — deliberately different from the home track and the address rows.
 class CategoryGridCard extends StatelessWidget {
-  const CategoryGridCard({
-    super.key,
-    required this.category,
-    this.onTap,
-  });
+  const CategoryGridCard({super.key, required this.category, this.onTap});
 
   final Category category;
   final VoidCallback? onTap;
@@ -156,21 +162,28 @@ class CategoryGridCard extends StatelessWidget {
                 imageUrl: url,
                 fit: BoxFit.cover,
                 errorWidget: (_, _, _) => Icon(
-                  Icons.grid_view_outlined,
+                  AppIcons.browse,
                   color: _categoryIconColor(context, category.slug),
                   size: 40,
                 ),
               )
             else
-              Icon(Icons.grid_view_outlined,
-                  color: _categoryIconColor(context, category.slug), size: 40),
+              Icon(
+                AppIcons.browse,
+                color: _categoryIconColor(context, category.slug),
+                size: 40,
+              ),
             Positioned(
               left: 0,
               right: 0,
               bottom: 0,
               child: Container(
                 padding: const EdgeInsets.fromLTRB(
-                    AppSpace.md, AppSpace.xl, AppSpace.md, AppSpace.sm),
+                  AppSpace.md,
+                  AppSpace.xl,
+                  AppSpace.md,
+                  AppSpace.sm,
+                ),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
@@ -185,8 +198,7 @@ class CategoryGridCard extends StatelessWidget {
                   category.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTypography.productName(scheme.surface,
-                      size: 14),
+                  style: AppTypography.productName(scheme.surface, size: 14),
                 ),
               ),
             ),
@@ -196,17 +208,19 @@ class CategoryGridCard extends StatelessWidget {
                 right: AppSpace.sm,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpace.sm, vertical: 2),
+                    horizontal: AppSpace.sm,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: scheme.surface.withValues(alpha: 0.9),
-                    borderRadius:
-                        BorderRadius.circular(AppRadii.pill),
+                    borderRadius: BorderRadius.circular(AppRadii.pill),
                   ),
                   child: Text(
                     '${category.productCount}',
                     style: AppTypography.tabularSmall(
-                        scheme.onSurface,
-                        size: 11),
+                      scheme.onSurface,
+                      size: 11,
+                    ),
                   ),
                 ),
               ),

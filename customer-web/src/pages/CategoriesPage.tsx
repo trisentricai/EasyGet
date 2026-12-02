@@ -1,11 +1,13 @@
 /**
  * Categories hub (#/categories) — the full directory behind home's
- * "See all". Cover grid of every category, then product shelves for the
- * first few, MNC-category-landing style. Public, no auth needed.
+ * "See all". Cover grid of every parent aisle, then that aisle's child
+ * collections, then product shelves for the first few hubs,
+ * MNC-category-landing style. Public, no auth needed.
  */
 import { useQuery } from "@tanstack/react-query";
 import {
   asArray,
+  groupCategories,
   listCategories,
   listProductsPaged,
   type Category,
@@ -13,6 +15,7 @@ import {
 } from "../services/api";
 import { href } from "../hooks/useHashRoute";
 import { EmptyState, PageCrumbs, ProductCard, Section, Spinner } from "../components/ui";
+import { Icon } from "../components/icons";
 import { CategorySidebar } from "./CategorySidebar";
 import { CategoryTilesFromCategories } from "../components/category-tiles";
 
@@ -49,6 +52,9 @@ export function CategoriesPage() {
     staleTime: 5 * 60_000,
   });
   const cats = asArray(catsQuery.data);
+  // The API returns one flat, unpaginated list; hubs and children are grouped
+  // here so the directory can render a hub-first cover grid.
+  const { parents, childrenByParent } = groupCategories(cats);
 
   if (catsQuery.isLoading) {
     return (
@@ -57,7 +63,7 @@ export function CategoriesPage() {
       </div>
     );
   }
-  if (catsQuery.error || cats.length === 0) {
+  if (catsQuery.error || parents.length === 0) {
     return (
       <div className="page">
         <EmptyState
@@ -82,18 +88,51 @@ export function CategoriesPage() {
           onDiscountChange={() => undefined}
         />
         <div className="browse-main">
-      <div className="pagehead">
-        <h1>All categories</h1>
-        <p className="muted">
-          {cats.length} aisle{cats.length === 1 ? "" : "s"} · everything in one place
-        </p>
-      </div>
-      <Section title="Shop by aisle">
-        <CategoryTilesFromCategories categories={cats} style="cover" />
-      </Section>
-      {cats.slice(0, 4).map((c) => (
-        <CategoryShelf key={c.slug} category={c} />
-      ))}
+          <div className="pagehead">
+            <h1>All categories</h1>
+            <p className="muted">
+              {parents.length} aisle{parents.length === 1 ? "" : "s"} ·{" "}
+              {cats.length - parents.length} collections · everything in one place
+            </p>
+          </div>
+          <Section title="Shop by aisle">
+            <CategoryTilesFromCategories categories={parents} style="cover" />
+          </Section>
+          {parents.map((parent) => {
+            const children = childrenByParent.get(parent.id) ?? [];
+            if (children.length === 0) return null;
+            return (
+              <Section
+                key={parent.id}
+                title={parent.name}
+                subtitle={`${children.length} collection${children.length === 1 ? "" : "s"}`}
+                action={
+                  <a className="link link-arrow" href={href(`browse?category=${parent.slug}`)}>
+                    View all <Icon name="arrowRight" size={14} />
+                  </a>
+                }
+              >
+                <div className="cat-pills" role="list">
+                  {children.map((child) => (
+                    <a
+                      key={child.id}
+                      role="listitem"
+                      className="cat-pill"
+                      href={href(`browse?category=${child.slug}`)}
+                    >
+                      <span className="cat-pill-dot" aria-hidden="true">
+                        {child.name.slice(0, 1).toUpperCase()}
+                      </span>
+                      <span className="cat-pill-name">{child.name}</span>
+                    </a>
+                  ))}
+                </div>
+              </Section>
+            );
+          })}
+          {parents.slice(0, 4).map((c) => (
+            <CategoryShelf key={c.slug} category={c} />
+          ))}
         </div>
       </div>
     </div>
