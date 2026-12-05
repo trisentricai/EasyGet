@@ -84,21 +84,21 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: colors.marigoldWash,
+                  color: colors.primaryTint,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      Icons.timer_outlined,
-                      size: 10,
-                      color: colors.marigold,
+                      Icons.bolt,
+                      size: 12,
+                      color: colors.primary,
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: 2),
                     Text(
-                      '$etaMinutes min',
-                      style: AppTypography.tabularNumber(colors.marigold, size: 10),
+                      '$etaMinutes mins',
+                      style: AppTypography.tabularNumber(colors.primary, size: 10),
                     ),
                   ],
                 ),

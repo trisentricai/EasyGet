@@ -118,7 +118,7 @@ function Shell() {
   const route = useHashRoute();
   const { data, loading } = useStorefront();
   const { user, ready, signOut } = useAuth();
-  const { count } = useCart();
+  const { cart, count } = useCart();
   const searchRef = useRef<HTMLInputElement | null>(null);
   // "/" focuses the header search, like a developer-tool marketplace —
   // ignored while typing in any field so it never hijacks input.
@@ -190,22 +190,17 @@ function Shell() {
     setUnauthorizedHandler(() => signOut());
   }, [signOut]);
 
-  // Apply the store's theme as CSS variables.
+  // Keep Zepto Classic (Plum & Electric Pink) colors from zepto.css; only
+  // inherit font family and button radius from the store's theme.
   useEffect(() => {
     const theme = data?.theme;
     const root = document.documentElement;
     if (theme) {
-      root.style.setProperty("--primary", theme.primary_color);
-      root.style.setProperty("--secondary", theme.secondary_color);
-      root.style.setProperty("--bg", theme.background_color);
-      root.style.setProperty("--font", theme.font_family);
+      if (theme.font_family) root.style.setProperty("--font", theme.font_family);
       if (theme.button_style === "PILL") root.style.setProperty("--radius-btn", "999px");
       else if (theme.button_style === "SQUARE") root.style.setProperty("--radius-btn", "3px");
-      else root.style.setProperty("--radius-btn", "10px");
+      else root.style.setProperty("--radius-btn", "8px");
     } else {
-      root.style.removeProperty("--primary");
-      root.style.removeProperty("--secondary");
-      root.style.removeProperty("--bg");
       root.style.removeProperty("--font");
       root.style.removeProperty("--radius-btn");
     }
@@ -250,7 +245,9 @@ function Shell() {
           <span className="brand-mark">EG</span>
           <span>
             <span className="brand-name">{loading ? "EASYGET" : storeName}</span>
-            <span className="brand-city">{loading ? "explore" : `${storeCity || "online"} · delivery`}</span>
+            <span className="brand-city">
+              {loading ? "⚡ 10 mins" : `⚡ 10 mins · ${storeCity || "Express"}`}
+            </span>
           </span>
         </a>
 
@@ -377,6 +374,20 @@ function Shell() {
           <span className="footer-note">© {new Date().getFullYear()} <b>{storeName}</b> — quick-commerce, beautifully simple.</span>
         </div>
       </footer>
+
+      {count > 0 && activeRoute !== "cart" && activeRoute !== "checkout" && activeRoute !== "login" ? (
+        <a className="zepto-cart-bar" href={href("cart")} aria-label={`View cart with ${count} items`}>
+          <span className="zepto-cart-bar-left">
+            <Icon name="cart" size={18} />
+            <span>
+              <strong>{count} {count === 1 ? "item" : "items"}</strong>
+              <span className="zepto-cart-bar-dot"> · </span>
+              <span>₹{Number(cart?.subtotal ?? 0).toFixed(0)}</span>
+            </span>
+          </span>
+          <span className="zepto-cart-bar-cta">View Cart →</span>
+        </a>
+      ) : null}
 
       <nav className="bottomnav" aria-label="Primary">
         <a className={activeRoute === "home" ? "on" : ""} href={href("home")} aria-current={activeRoute === "home" ? "page" : undefined}>

@@ -11,7 +11,7 @@
 :root {
   --primary: #f9105e;
   --secondary: #329537;
-  --bg: #ffffff;
+  --bg: #f7f8fa;
   --surface: #ffffff;
   --ink: #101418;
   --muted: #586274;
@@ -112,7 +112,16 @@ html { scroll-behavior: smooth; }
   font-weight: 700;
   line-height: 1.1;
 }
-.brand-city { color: var(--muted); font-size: 11px; }
+.brand-city {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--purple-deep);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+html[data-theme="dark"] .brand-city { color: var(--muted); }
 .nav-primary a.on,
 .nav-login,
 .bottomnav a.on { color: var(--primary); }
@@ -340,10 +349,43 @@ h1, h2, h3 {
   box-shadow: -4px 0 30px rgb(16 20 24 / 0.16);
 }
 
+/* ---------- Floating sticky Zepto cart bar ---------- */
+.zepto-cart-bar {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-width: 260px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--primary);
+  color: #fff;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 14px;
+  border: 1px solid var(--cta-dark);
+  box-shadow: 2px 2px 0 var(--price-edge), 0 12px 28px rgb(16 20 24 / 0.22);
+  transition: transform 120ms ease, background 120ms ease;
+}
+.zepto-cart-bar:hover { background: var(--pink-bright); transform: translateY(-1px); }
+.zepto-cart-bar-left { display: inline-flex; align-items: center; gap: 10px; }
+.zepto-cart-bar-dot { opacity: 0.8; }
+.zepto-cart-bar-cta { font-weight: 800; letter-spacing: 0.01em; }
+
 @media (max-width: 720px) {
   .topnav { height: 60px; gap: 10px; padding: 0 12px; }
   .product-name { font-size: 13px; }
   .price-now { font-size: 14px; }
+  .zepto-cart-bar {
+    left: 12px;
+    right: 12px;
+    bottom: 72px;
+    min-width: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
