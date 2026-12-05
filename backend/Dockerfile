@@ -20,5 +20,6 @@ COPY . .
 
 EXPOSE 8000
 
-# Use PORT env if provided (Voroa/platforms often set PORT)
-CMD ["sh", "-c", "python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-8000}"]
+# Use PORT env if provided (Voroa/platforms often set PORT).
+# Run migrations in the background so gunicorn binds $PORT immediately for health checks.
+CMD ["sh", "-c", "python manage.py migrate --noinput & exec gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-8000}"]
