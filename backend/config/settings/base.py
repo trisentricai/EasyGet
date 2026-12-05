@@ -113,9 +113,14 @@ STORAGES = {
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
 }
 
+# Cloudinary for media — used when CLOUDINARY_URL is set.
+if env("CLOUDINARY_URL", default=""):
+    STORAGES["default"] = {
+        "BACKEND": "common.storage.CloudinaryMediaStorage",
+    }
 # Supabase Storage (S3 interop) for media — used when the S3 env vars are
 # present (Render); local dev falls back to the filesystem above.
-if env("SUPABASE_S3_ENDPOINT", default=""):
+elif env("SUPABASE_S3_ENDPOINT", default=""):
     STORAGES["default"] = {
         "BACKEND": "storages.backends.s3.S3Storage",
         "OPTIONS": {
@@ -140,8 +145,9 @@ if env("SUPABASE_S3_ENDPOINT", default=""):
 # SUPABASE_S3_* keys land. WARNING: on ephemeral disks (Render free) files
 # vanish on every deploy — treat those uploads as test data and re-upload
 # after the S3 cutover (dead /media/ rows need cleanup then).
-SERVE_MEDIA_EPHEMERAL = env.bool("SERVE_MEDIA_EPHEMERAL", default=True) and not bool(
-    env("SUPABASE_S3_ENDPOINT", default="")
+SERVE_MEDIA_EPHEMERAL = env.bool("SERVE_MEDIA_EPHEMERAL", default=True) and not (
+    bool(env("CLOUDINARY_URL", default=""))
+    or bool(env("SUPABASE_S3_ENDPOINT", default=""))
 )
 
 CORS_ALLOWED_ORIGINS = env.list(
