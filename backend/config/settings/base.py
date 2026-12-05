@@ -4,7 +4,8 @@ from pathlib import Path
 
 import environ
 
-BASE_DIR = Path(__file__).resolve().parents[3]
+# backend/ — both locally and in the backend Docker image (/app).
+BASE_DIR = Path(__file__).resolve().parents[2]
 env = environ.Env(DJANGO_DEBUG=(bool, False))
 environ.Env.read_env(BASE_DIR / ".env")
 
@@ -154,6 +155,21 @@ CORS_ALLOWED_ORIGINS = env.list(
         "http://127.0.0.1:8181",
     ],
 )
+# A stale hosting variable must never expose a production API to local web
+# origins. Development origins are opt-in through DJANGO_DEBUG=true.
+if not DEBUG:
+    CORS_ALLOWED_ORIGINS = [
+        origin
+        for origin in CORS_ALLOWED_ORIGINS
+        if not origin.startswith(
+            (
+                "http://localhost",
+                "https://localhost",
+                "http://127.0.0.1",
+                "https://127.0.0.1",
+            )
+        )
+    ]
 
 # Caching
 CACHES = {

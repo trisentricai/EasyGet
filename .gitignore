@@ -25,7 +25,10 @@ credentials.json
 # --- Local data: database + uploaded media ---
 db.sqlite3
 *.sqlite3
-media/
+media/*
+# Curated, license-safe demo assets are source files, not local uploads.
+!backend/media/demo/
+!backend/media/demo/**
 
 # --- Dependencies & build output ---
 .venv/

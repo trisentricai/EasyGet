@@ -1,36 +1,31 @@
-"""Curated demo imagery for the storefront seed commands.
+"""Curated, committed demo imagery for the storefront seed commands.
 
-ImageFields store files, not remote URLs. Rather than teaching every client a
-second image field, the seed commands download a small set of curated Unsplash
-photos and write them through the normal upload pipeline (the shared pre_save
-signal converts them to compressed WebP). Serializers then return ordinary
-absolute storage URLs, so admin, customer-web and Flutter all share one path.
+The Unsplash source photos are downloaded and converted to WebP only by the
+explicit ``fetch_demo_images`` developer command. Normal seed commands never
+access the network: they point ImageFields at the committed files below
+``backend/media/demo/seed/``. Those files ship in the Docker image, so database
+rows keep working across ephemeral deployments.
 
-The downloads are best-effort: if the network is unavailable the field is left
-empty (or a dangling reference is cleared), and clients fall back to the
-existing gradient / initials / monogram placeholders instead of a broken image.
+With filesystem storage, rows reference the committed files directly without
+making duplicate uploads. With object storage, the same committed bytes are
+uploaded through the normal ImageField pipeline. Serializers therefore return
+ordinary absolute storage URLs for admin, customer-web and Flutter.
 """
 
 from __future__ import annotations
 
 import hashlib
 import logging
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from pathlib import Path
 
+from django.conf import settings
+from django.core.files.storage import FileSystemStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils.text import slugify
 
 logger = logging.getLogger(__name__)
 
-_TIMEOUT_SECONDS = 20
-_MAX_BYTES = 8 * 1024 * 1024
-_USER_AGENT = "EasyGetSeed/1.0 (+https://easyget.app)"
-_EXTENSIONS = {
-    "image/jpeg": ".jpg",
-    "image/png": ".png",
-    "image/webp": ".webp",
-}
+DEMO_MEDIA_PREFIX = "demo/seed"
 
 
 def _photo(photo_id: str, *, width: int, height: int, quality: int = 80) -> str:
@@ -154,23 +149,33 @@ HERO_IMAGE_URLS: list[str] = [
 ]
 
 
-def _download(url: str) -> tuple[bytes, str] | tuple[None, None]:
-    request = Request(url, headers={"User-Agent": _USER_AGENT})
-    try:
-        with urlopen(request, timeout=_TIMEOUT_SECONDS) as response:
-            content_type = response.headers.get_content_type()
-            if not content_type.startswith("image/"):
-                logger.warning("Seed image is not an image (%s): %s", content_type, url)
-                return None, None
-            data = response.read(_MAX_BYTES + 1)
-    except (HTTPError, URLError, TimeoutError, OSError, ValueError) as exc:
-        logger.warning("Seed image download failed: %s (%s)", url, exc)
-        return None, None
+def all_seed_image_urls() -> list[str]:
+    """Every curated source URL, in stable order for the asset fetch command."""
+    urls = set(CATEGORY_IMAGE_URLS.values()) | set(HERO_IMAGE_URLS)
+    for pool in PRODUCT_IMAGE_URLS.values():
+        urls.update(pool)
+    return sorted(urls)
 
-    if not data or len(data) > _MAX_BYTES:
-        logger.warning("Seed image download was empty or too large: %s", url)
-        return None, None
-    return data, content_type
+
+def seed_image_name(url: str) -> str:
+    """Map a curated source URL to its deterministic committed WebP path."""
+    digest = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
+    return f"{DEMO_MEDIA_PREFIX}/{digest}.webp"
+
+
+def _committed_image_path(url: str) -> Path:
+    return Path(settings.BASE_DIR) / "media" / seed_image_name(url)
+
+
+def _references_committed_media(storage) -> bool:
+    """True when direct DB references resolve to the Dockerized demo files."""
+    if not isinstance(storage, FileSystemStorage):
+        return False
+    try:
+        media_root = Path(settings.BASE_DIR) / "media"
+        return Path(storage.location).resolve() == media_root.resolve()
+    except (OSError, TypeError, ValueError):
+        return False
 
 
 def _clear(instance, field_name: str) -> None:
@@ -194,11 +199,12 @@ def ensure_image(
     force: bool = False,
     prefix: str = "seed",
 ) -> str:
-    """Ensure ``instance.<field_name>`` points at a reachable seeded image.
+    """Ensure ``instance.<field_name>`` points at a committed seed image.
 
-    Returns one of ``kept`` (existing file is present), ``seeded`` (download
-    written), ``cleared`` (dangling reference removed), ``failed`` (download
-    failed and there was nothing to keep) or ``skipped`` (no URL configured).
+    Returns one of ``kept`` (existing file is present), ``seeded`` (committed
+    asset referenced or uploaded), ``cleared`` (dangling reference removed),
+    ``failed`` (asset absent and there was nothing to keep) or ``skipped``
+    (no URL configured). This function never downloads from the network.
     """
     field = getattr(instance, field_name)
     current_name = field.name if field else None
@@ -222,26 +228,34 @@ def ensure_image(
             return "cleared"
         return "skipped"
 
-    data, content_type = _download(url)
-    if not data:
+    source_path = _committed_image_path(url)
+    if not source_path.is_file():
+        logger.warning("Committed seed image is missing: %s", source_path)
         if current_name and exists is False:
             _clear(instance, field_name)
             return "cleared"
         return "failed"
 
-    if current_name:
-        try:
-            field.delete(save=False)
-        except Exception:
-            logger.debug("Could not remove old seed image", exc_info=True)
+    seed_name = seed_image_name(url)
+    if current_name and current_name != seed_name:
+        # Demo files can be shared by many rows and must never be deleted.
+        if not current_name.startswith(f"{DEMO_MEDIA_PREFIX}/"):
+            try:
+                field.delete(save=False)
+            except Exception:
+                logger.debug("Could not remove old seed image", exc_info=True)
 
-    stem = slugify(prefix) or "seed"
-    digest = hashlib.sha1(url.encode("utf-8")).hexdigest()[:10]
-    extension = _EXTENSIONS.get(content_type, ".jpg")
-    filename = f"{stem}-{digest}{extension}"
-    upload = SimpleUploadedFile(filename, data, content_type=content_type)
-    # Assign then save (rather than FieldFile.save) so the project's pre_save
-    # compression signal sees a fresh upload and converts it to WebP.
-    setattr(instance, field_name, upload)
+    if _references_committed_media(field.storage):
+        # Name-only assignment leaves the pre_save compression signal untouched
+        # and avoids copying a file that is already inside MEDIA_ROOT.
+        setattr(instance, field_name, seed_name)
+    else:
+        # Object storage and isolated test MEDIA_ROOTs need their own copy.
+        filename = f"{slugify(prefix) or 'seed'}-{seed_name.rsplit('/', 1)[-1]}"
+        upload = SimpleUploadedFile(
+            filename, source_path.read_bytes(), content_type="image/webp"
+        )
+        setattr(instance, field_name, upload)
+
     instance.save(update_fields=[field_name])
     return "seeded"
