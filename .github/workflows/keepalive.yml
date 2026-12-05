@@ -1,0 +1,26 @@
+name: Keep Voroa Services Alive
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping Voroa services
+        run: |
+          failed=0
+          for url in \
+            "https://easyget-api.onvoroa.com/api/v1/health/" \
+            "https://admin-easygets.onvoroa.com/" \
+            "https://easyget-web.onvoroa.com/"; do
+            code=$(curl -sSL -o /dev/null -w "%{http_code}" --max-time 60 --retry 2 --retry-delay 5 "$url" || echo "000")
+            echo "$url -> HTTP $code"
+            if [ "$code" -lt 200 ] || [ "$code" -ge 400 ]; then
+              failed=1
+            fi
+          done
+          exit "$failed"
