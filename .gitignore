@@ -10,6 +10,8 @@
 .env
 .env.*
 !.env.example
+# Public production build config (Firebase Web SDK ids + API origin only).
+!customer-web/.env.production
 *.pem
 *.p12
 *.pfx
