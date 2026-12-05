@@ -383,6 +383,18 @@ button { font-family: inherit; }
   border-color: color-mix(in srgb, var(--primary) 40%, transparent);
 }
 .btn-ghost:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); filter: none; }
+/* Google sign-in: neutral like Google's own button — brand pink would compete
+   with the coloured "G" and read as a promotion rather than an identity choice. */
+.btn-google {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--border);
+  font-weight: 600;
+}
+.btn-google:hover {
+  background: color-mix(in srgb, var(--ink) 5%, var(--surface));
+  filter: none;
+}
 .btn-danger { background: var(--danger); }
 .btn-block { width: 100%; }
 .btn-sm { padding: 7px 12px; font-size: 13px; border-radius: 8px; }

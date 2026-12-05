@@ -11,7 +11,15 @@ import {
   verifyOtp,
   type LoginResponse,
 } from "../services/api";
-import { isGoogleConfigured, loginWithGoogle, renderGoogleButton } from "../services/google";
+import {
+  completeGoogleRedirect,
+  googleMode,
+  isGoogleConfigured,
+  loginWithGoogle,
+  RedirectStartedError,
+  renderGoogleButton,
+  signInWithGoogle,
+} from "../services/google";
 import { Icon } from "../components/icons";
 import { takeReturnTo } from "../utils/returnTo";
 
@@ -59,30 +67,50 @@ function GoogleSignInButton({ disabled }: { disabled: boolean }) {
   const { signIn } = useAuth();
   const toast = useToast();
   const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
   const boxRef = useRef<HTMLDivElement | null>(null);
+  const mode = googleMode();
 
+  const finishLogin = (res: LoginResponse) => {
+    signIn({ access: res.access, refresh: res.refresh }, res.user);
+    toast.push(`Welcome, ${res.user.first_name || res.user.email}`);
+    navigate(takeReturnTo() ?? "home", { replace: true });
+  };
+
+  // Firebase: pick up a redirect sign-in that just returned to this page.
   useEffect(() => {
-    if (!isGoogleConfigured() || !boxRef.current) {
-      setFailed(true);
-      return;
-    }
+    if (mode !== "firebase") return;
+    let live = true;
+    completeGoogleRedirect()
+      .then((res) => {
+        if (live && res) finishLogin(res);
+      })
+      .catch((err) => {
+        if (live) toast.push(errText(err, "Google sign-in failed."), "err");
+      });
+    return () => {
+      live = false;
+    };
+    // finishLogin is recreated per render; the effect only depends on the mode.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
+
+  // GIS: Google renders its own official button into the slot.
+  useEffect(() => {
+    if (mode !== "gis" || !boxRef.current) return;
     let live = true;
     const slot = boxRef.current;
     // Fit the fixed-width GIS button to narrow cards (prevents overflow).
-    const width = slot ? Math.max(200, Math.min(320, slot.clientWidth || 320)) : 320;
+    const width = Math.max(200, Math.min(320, slot.clientWidth || 320));
     renderGoogleButton(
-      slot!,
+      slot,
       (token) => {
-      if (!live) return;
-      loginWithGoogle(token)
-        .then((res) => {
-          signIn({ access: res.access, refresh: res.refresh }, res.user);
-          toast.push(`Welcome, ${res.user.first_name || res.user.email}`);
-          navigate(takeReturnTo() ?? "home", { replace: true });
-        })
-        .catch((err) => {
-          toast.push(errText(err, "Google sign-in failed."), "err");
-        });
+        if (!live) return;
+        loginWithGoogle(token)
+          .then(finishLogin)
+          .catch((err) => {
+            toast.push(errText(err, "Google sign-in failed."), "err");
+          });
       },
       width,
     ).catch(() => {
@@ -91,9 +119,38 @@ function GoogleSignInButton({ disabled }: { disabled: boolean }) {
     return () => {
       live = false;
     };
-  }, [signIn, toast]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, signIn, toast]);
 
-  if (failed) return null;
+  const startFirebase = async () => {
+    setBusy(true);
+    try {
+      finishLogin(await signInWithGoogle());
+    } catch (err) {
+      // Redirect fallback already navigated the page; stay quiet.
+      if (err instanceof RedirectStartedError) return;
+      toast.push(errText(err, "Google sign-in failed."), "err");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (mode === null || failed) return null;
+
+  if (mode === "firebase") {
+    return (
+      <button
+        type="button"
+        className="btn btn-google btn-block"
+        onClick={startFirebase}
+        disabled={disabled || busy}
+      >
+        <Icon name="google" size={18} />
+        {busy ? "Connecting to Google…" : "Continue with Google"}
+      </button>
+    );
+  }
+
   return (
     <div style={{ opacity: disabled ? 0.6 : 1, pointerEvents: disabled ? "none" : "auto" }}>
       <div ref={boxRef} style={{ display: "flex", justifyContent: "center" }} />
