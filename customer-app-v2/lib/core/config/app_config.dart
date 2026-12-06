@@ -7,7 +7,7 @@
 class AppConfig {
   static const apiBase = String.fromEnvironment(
     'API_BASE',
-    defaultValue: 'https://easyget-api.onrender.com/api/v1',
+    defaultValue: 'https://easyget-api.onvoroa.com/api/v1',
   );
 
   static const storeSlug = String.fromEnvironment(

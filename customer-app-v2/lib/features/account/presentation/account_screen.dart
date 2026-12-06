@@ -329,22 +329,18 @@ class _SectionLabel extends StatelessWidget {
 class _ThemeRow extends ConsumerWidget {
   const _ThemeRow();
 
-  static const _modes = [
-    (ThemeMode.light, 'Light'),
-    (ThemeMode.system, 'Auto'),
-    (ThemeMode.dark, 'Dark'),
-  ];
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mode = ref.watch(themeModeProvider);
     final scheme = Theme.of(context).colorScheme;
     final notifier = ref.read(themeModeProvider.notifier);
+    final isDark = mode == ThemeMode.dark ||
+        (mode == ThemeMode.system &&
+            Theme.of(context).brightness == Brightness.dark);
     return Padding(
       padding: const EdgeInsets.symmetric(
           horizontal: AppSpace.lg, vertical: AppSpace.xs),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Icon(AppIcons.appearance,
               size: 22, color: scheme.onSurfaceVariant),
@@ -354,32 +350,25 @@ class _ThemeRow extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Appearance',
-                    style: AppTypography.bodyMedium(
-                        scheme.onSurface)),
+                Text('Dark mode',
+                    style: AppTypography.bodyMedium(scheme.onSurface)),
                 Text(
-                  mode == ThemeMode.dark
-                      ? 'Dark'
-                      : mode == ThemeMode.light
-                          ? 'Light'
-                          : 'Follows system',
-                  style: AppTypography.caption(
-                      scheme.onSurfaceVariant),
+                  mode == ThemeMode.system
+                      ? 'Following system'
+                      : isDark
+                          ? 'On'
+                          : 'Off',
+                  style: AppTypography.caption(scheme.onSurfaceVariant),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: AppSpace.sm),
-          for (var i = 0; i < _modes.length; i++) ...[
-            AppChip(
-              key: Key('theme-${_modes[i].$1.name}'),
-              label: _modes[i].$2,
-              selected: mode == _modes[i].$1,
-              onTap: () => notifier.set(_modes[i].$1),
-            ),
-            if (i != _modes.length - 1)
-              const SizedBox(width: AppSpace.sm),
-          ],
+          Switch(
+            key: const Key('theme-switch'),
+            value: isDark,
+            onChanged: (dark) =>
+                notifier.set(dark ? ThemeMode.dark : ThemeMode.light),
+          ),
         ],
       ),
     );

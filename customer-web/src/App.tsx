@@ -195,6 +195,9 @@ function Shell() {
   useEffect(() => {
     const theme = data?.theme;
     const root = document.documentElement;
+    root.style.removeProperty("--primary");
+    root.style.removeProperty("--secondary");
+    root.style.removeProperty("--bg");
     if (theme) {
       if (theme.font_family) root.style.setProperty("--font", theme.font_family);
       if (theme.button_style === "PILL") root.style.setProperty("--radius-btn", "999px");

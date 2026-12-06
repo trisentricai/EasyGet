@@ -49,6 +49,10 @@ class RealGoogleAuthSource implements GoogleAuthSource {
 
     final GoogleSignInAccount account;
     try {
+      // Clear any stale cached credential so Google mints a fresh ID token.
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (_) {}
       account = await GoogleSignIn.instance.authenticate();
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled ||

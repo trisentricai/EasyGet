@@ -8,33 +8,33 @@ import 'package:flutter/material.dart';
 /// green price tag with a hard offset edge. Token names are retained so every
 /// existing surface retones from one place.
 class AppColors {
-  // Light — flat white Zepto surfaces.
-  static const Color lightCanvas = Color(0xFFFFFFFF);
+  // Light — Deep Teal (#087E75), Warm Amber (#FFB703), Cream (#F9F8F2) & Mint (#D7F2E8).
+  static const Color lightCanvas = Color(0xFFF9F8F2);
   static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color lightSunken = Color(0xFFF7F8FA);
-  static const Color lightInk = Color(0xFF101418);
-  static const Color lightMuted = Color(0xFF586274);
-  static const Color lightFaint = Color(0xFF707686);
-  static const Color lightBorder = Color(0xFFE5E7EB);
-  static const Color lightBorderStrong = Color(0xFFD3D8E0);
+  static const Color lightSunken = Color(0xFFF0EFE7);
+  static const Color lightInk = Color(0xFF183B36);
+  static const Color lightMuted = Color(0xFF566863);
+  static const Color lightFaint = Color(0xFF71817C);
+  static const Color lightBorder = Color(0xFFDCE5E1);
+  static const Color lightBorderStrong = Color(0xFFC2D1CB);
 
-  // Brand accents — pink is the action colour, purple the ink/ETA colour.
-  static const Color brand = Color(0xFF2B1E35);
-  static const Color primary = Color(0xFFF9105E);
-  static const Color primaryDark = Color(0xFFD9004F);
-  static const Color primaryTint = Color(0xFFFFF0F5);
-  static const Color marigold = Color(0xFFE79B12);
-  static const Color marigoldWash = Color(0xFFFCEFD4);
+  // Brand accents — Deep Teal (#087E75) for CTAs, Mint (#D7F2E8) tint, Amber (#FFB703) accent.
+  static const Color brand = Color(0xFF183B36);
+  static const Color primary = Color(0xFF087E75);
+  static const Color primaryDark = Color(0xFF065E57);
+  static const Color primaryTint = Color(0xFFD7F2E8);
+  static const Color marigold = Color(0xFFFFB703);
+  static const Color marigoldWash = Color(0xFFFFF3D1);
 
-  // Zepto signature surfaces.
-  static const Color purple = Color(0xFF332060);
-  static const Color priceGreen = Color(0xFF329537);
-  static const Color priceEdge = Color(0xFF084121);
+  // Signature pine & emerald price surfaces.
+  static const Color purple = Color(0xFF183B36);
+  static const Color priceGreen = Color(0xFF238B55);
+  static const Color priceEdge = Color(0xFF0F4F2E);
 
   // System Feedback
-  static const Color success = Color(0xFF329537);
-  static const Color warning = Color(0xFFB45309);
-  static const Color danger = Color(0xFFE11D48);
+  static const Color success = Color(0xFF238B55);
+  static const Color warning = Color(0xFFFFB703);
+  static const Color danger = Color(0xFFE94F37);
 
   // Renamed tokens retained for source compatibility.
   static const Color champagne = Color(0xFFFFFFFF);
@@ -51,23 +51,23 @@ class AppColors {
   static const Color categoryWashSuccess = Color(0xFFE4F5E8);
   static const Color categoryWashInfo = Color(0xFFE8EEFB);
 
-  // Dark — Zepto ink-purple palette
-  static const Color darkCanvas = Color(0xFF141017);
-  static const Color darkSurface = Color(0xFF1D1722);
-  static const Color darkSunken = Color(0xFF261F2C);
-  static const Color darkInk = Color(0xFFF7F3F7);
-  static const Color darkMuted = Color(0xFFB6AEBD);
-  static const Color darkFaint = Color(0xFF8C8192);
-  static const Color darkBorder = Color(0xFF342A3B);
-  static const Color darkBorderStrong = Color(0xFF4B3F53);
-  static const Color darkPrimary = Color(0xFFFF3269);
-  static const Color darkPrimaryTint = Color(0xFF3B1429);
-  static const Color darkMarigold = Color(0xFFFFB020);
-  static const Color darkMarigoldWash = Color(0xFF3A2C10);
-  static const Color darkOnPrimary = Color(0xFFFFFFFF);
-  static const Color darkPurple = Color(0xFFFFB0CD);
-  static const Color darkPriceGreen = Color(0xFF5CC46A);
-  static const Color darkPriceEdge = Color(0xFF9BE0A3);
+  // Dark — Deep Pine & Teal (#2BB5A9) palette
+  static const Color darkCanvas = Color(0xFF0E1A18);
+  static const Color darkSurface = Color(0xFF152522);
+  static const Color darkSunken = Color(0xFF1D322E);
+  static const Color darkInk = Color(0xFFF2F7F5);
+  static const Color darkMuted = Color(0xFF9EB3AD);
+  static const Color darkFaint = Color(0xFF71817C);
+  static const Color darkBorder = Color(0xFF263E3A);
+  static const Color darkBorderStrong = Color(0xFF35544E);
+  static const Color darkPrimary = Color(0xFF2BB5A9);
+  static const Color darkPrimaryTint = Color(0xFF133631);
+  static const Color darkMarigold = Color(0xFFFFB703);
+  static const Color darkMarigoldWash = Color(0xFF3B2C08);
+  static const Color darkOnPrimary = Color(0xFF0E1A18);
+  static const Color darkPurple = Color(0xFFD7F2E8);
+  static const Color darkPriceGreen = Color(0xFF3FB97A);
+  static const Color darkPriceEdge = Color(0xFF9BE0B9);
 }
 
 /// Spacing scale (DESIGN §10.5) — 4pt base, no odd numbers.

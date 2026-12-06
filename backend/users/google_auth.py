@@ -73,9 +73,11 @@ class GoogleLoginView(APIView):
                     serializer.validated_data["id_token"],
                     request_adapter,
                     audience,
+                    clock_skew_in_seconds=60,
                 )
                 break
-            except ValueError:
+            except ValueError as exc:
+                logger.warning("Google ID token rejected for audience %s: %s", audience, exc)
                 continue
         if claims is None:
             return Response({"detail": INVALID_TOKEN}, status=status.HTTP_401_UNAUTHORIZED)

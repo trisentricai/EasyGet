@@ -387,9 +387,6 @@ class _HomeContent extends StatelessWidget {
                   ),
                   _CategoryGrid(categories: categories),
                 ],
-                // Visual-only Engagement tiles from the real app. EasyGet has
-                // no reward endpoints, so they are disabled and labelled Soon.
-                const RewardsPlaceholder(),
                 // The storefront carries no product rows on this backend: fall
                 // back to catalog rails so Home always shows products.
                 if (!hasProductRows) ...[

@@ -150,16 +150,27 @@ SERVE_MEDIA_EPHEMERAL = env.bool("SERVE_MEDIA_EPHEMERAL", default=True) and not 
     or bool(env("SUPABASE_S3_ENDPOINT", default=""))
 )
 
-CORS_ALLOWED_ORIGINS = env.list(
-    "DJANGO_CORS_ALLOWED_ORIGINS",
-    default=[
-        "http://localhost:5173",
-        "http://localhost:5174",
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://localhost:8181",
-        "http://127.0.0.1:8181",
-    ],
+_FIRST_PARTY_CORS_ORIGINS = [
+    "https://admin-easygets.onvoroa.com",
+    "https://easyget-web.onvoroa.com",
+]
+CORS_ALLOWED_ORIGINS = list(
+    dict.fromkeys(
+        [
+            *env.list(
+                "DJANGO_CORS_ALLOWED_ORIGINS",
+                default=[
+                    "http://localhost:5173",
+                    "http://localhost:5174",
+                    "http://localhost:3000",
+                    "http://127.0.0.1:3000",
+                    "http://localhost:8181",
+                    "http://127.0.0.1:8181",
+                ],
+            ),
+            *_FIRST_PARTY_CORS_ORIGINS,
+        ]
+    )
 )
 # A stale hosting variable must never expose a production API to local web
 # origins. Development origins are opt-in through DJANGO_DEBUG=true.
@@ -326,7 +337,14 @@ if not DEBUG:
 
 # Origins allowed to POST session/CSRF-protected forms (Django admin, DRF
 # browsable bits). JWT API calls only need CORS_ALLOWED_ORIGINS above.
-CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])
+CSRF_TRUSTED_ORIGINS = list(
+    dict.fromkeys(
+        [
+            *env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[]),
+            *_FIRST_PARTY_CORS_ORIGINS,
+        ]
+    )
+)
 
 # Logging
 LOGGING = {

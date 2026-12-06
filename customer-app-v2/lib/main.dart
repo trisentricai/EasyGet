@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -9,7 +10,9 @@ import 'features/engagement/data/order_watcher.dart';
 import 'features/engagement/data/push_service.dart';
 import 'features/engagement/presentation/update_gate.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   runApp(ProviderScope(
     overrides: [
       // Deep-link target for tapped order alerts (avoids an import cycle:

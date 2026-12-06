@@ -7,7 +7,7 @@
 class AppConfig {
   static const apiBase = String.fromEnvironment(
     'API_BASE',
-    defaultValue: 'https://easyget-api.onrender.com/api/v1',
+    defaultValue: 'https://easyget-api.onvoroa.com/api/v1',
   );
 
   /// Absolute URL for backend-served media paths (/media/...).

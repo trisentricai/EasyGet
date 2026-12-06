@@ -54,6 +54,7 @@ class EasyGetBottomNav extends ConsumerWidget {
     final scheme = theme.colorScheme;
     final colors = theme.freshColors;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final highContrast = MediaQuery.highContrastOf(context);
 
     final isDark = theme.brightness == Brightness.dark;
     final bar = SafeArea(
@@ -71,14 +72,23 @@ class EasyGetBottomNav extends ConsumerWidget {
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadii.pill),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                colors.glassSurface.withValues(alpha: isDark ? 0.88 : 0.92),
-                colors.glassSurface.withValues(alpha: isDark ? 0.72 : 0.78),
-              ],
+            border: Border.all(
+              color: highContrast
+                  ? scheme.outline
+                  : scheme.outline.withValues(alpha: isDark ? 0.55 : 0.7),
+              width: highContrast ? 1.5 : 1,
             ),
+            color: highContrast ? scheme.surface : null,
+            gradient: highContrast
+                ? null
+                : LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      colors.glassSurface.withValues(alpha: isDark ? 0.88 : 0.92),
+                      colors.glassSurface.withValues(alpha: isDark ? 0.72 : 0.78),
+                    ],
+                  ),
             boxShadow: [
               BoxShadow(
                 color: scheme.shadow.withValues(alpha: isDark ? 0.45 : 0.18),

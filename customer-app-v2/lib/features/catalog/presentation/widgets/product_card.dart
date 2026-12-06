@@ -272,11 +272,19 @@ class ProductCard extends ConsumerWidget {
     );
   }
 
-  /// Flat white card surface. Depth comes from the hard-offset ADD/price
-  /// controls, never a GPU blur (Impeller leaks blurs on the target device).
+  /// Grouped white card surface with crisp hairline border (Apple HIG layout grouping).
   Widget _cardSurface(BuildContext context, {required Widget child}) {
-    final colors = Theme.of(context).freshColors;
-    return ColoredBox(color: colors.glassSurface, child: child);
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: scheme.outline),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    );
   }
 
   Widget _line(BuildContext context) {

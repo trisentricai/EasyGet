@@ -9,13 +9,13 @@
  * ========================================================================== */
 
 :root {
-  --primary: #f9105e;
-  --secondary: #329537;
-  --bg: #f7f8fa;
+  --primary: #087e75;
+  --secondary: #238b55;
+  --bg: #f9f8f2;
   --surface: #ffffff;
-  --ink: #101418;
-  --muted: #586274;
-  --border: #e5e7eb;
+  --ink: #183b36;
+  --muted: #71817c;
+  --border: #dce5e1;
 
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
 
@@ -23,55 +23,56 @@
   --radius-lg: 12px;
   --radius-btn: 8px;
 
-  /* Zepto-specific tokens */
-  --pink: #f9105e;
-  --pink-bright: #ff3269;
-  --pink-soft: #fa3778;
-  --purple: #2b1e35;
-  --purple-deep: #332060;
-  --price-green: #329537;
-  --price-edge: #084121;
-  --sunken: #f7f8fa;
-  --faint: #707686;
-  --line: #e5e7eb;
-  --line-strong: #d3d8e0;
+  /* Deep Teal, Warm Amber, Cream & Mint tokens */
+  --pink: #087e75;
+  --pink-bright: #0b998e;
+  --pink-soft: #d7f2e8;
+  --purple: #183b36;
+  --purple-deep: #087e75;
+  --price-green: #238b55;
+  --price-edge: #0f4f2e;
+  --sunken: #f0efe7;
+  --faint: #71817c;
+  --line: #dce5e1;
+  --line-strong: #c2d1cb;
   --brand: var(--primary);
-  --brand-tint: #fff0f5;
+  --brand-tint: #d7f2e8;
   --cta: var(--primary);
-  --cta-dark: #d9004f;
-  --marigold: #e79b12;
-  --marigold-wash: #fcedd4;
+  --cta-dark: #065e57;
+  --marigold: #ffb703;
+  --marigold-wash: #fff3d1;
+  --danger: #e94f37;
   --glass: #ffffff;
   --glass-strong: #ffffff;
-  --scrim: rgb(16 20 24 / 0.55);
-  --ring: 0 0 0 3px rgb(249 16 94 / 0.28);
+  --scrim: rgb(24 59 54 / 0.55);
+  --ring: 0 0 0 3px rgb(8 126 117 / 0.28);
 
   /* Hard 1–2px offset shadows are the signature depth cue. */
-  --shadow-1: 1px 1px 0 rgb(43 30 53 / 0.14);
-  --shadow-2: 2px 2px 0 rgb(43 30 53 / 0.14), 0 6px 18px rgb(16 20 24 / 0.06);
-  --shadow-3: 4px 4px 0 rgb(249 16 94 / 0.22), 0 18px 42px rgb(16 20 24 / 0.16);
+  --shadow-1: 1px 1px 0 rgb(24 59 54 / 0.14);
+  --shadow-2: 2px 2px 0 rgb(24 59 54 / 0.14), 0 6px 18px rgb(24 59 54 / 0.06);
+  --shadow-3: 4px 4px 0 rgb(8 126 117 / 0.22), 0 18px 42px rgb(24 59 54 / 0.16);
 }
 
 html[data-theme="dark"] {
-  --primary: #ff3269 !important;
-  --secondary: #3aa76d !important;
-  --bg: #141017 !important;
-  --surface: #1d1722 !important;
-  --ink: #f7f3f7 !important;
-  --muted: #b6aebd !important;
-  --border: #342a3b !important;
-  --pink: #ff3269;
-  --purple: #f7f3f7;
-  --purple-deep: #ffb0cd;
-  --sunken: #261f2c !important;
-  --faint: #8c8192 !important;
-  --line: #342a3b !important;
-  --line-strong: #4b3f53 !important;
-  --brand-tint: #3b1429 !important;
+  --primary: #2bb5a9 !important;
+  --secondary: #3fb97a !important;
+  --bg: #0e1a18 !important;
+  --surface: #152522 !important;
+  --ink: #f2f7f5 !important;
+  --muted: #9eb3ad !important;
+  --border: #263e3a !important;
+  --pink: #2bb5a9;
+  --purple: #f2f7f5;
+  --purple-deep: #d7f2e8;
+  --sunken: #1d322e !important;
+  --faint: #71817c !important;
+  --line: #263e3a !important;
+  --line-strong: #35544e !important;
+  --brand-tint: #133631 !important;
   --cta: var(--primary);
-  --cta-dark: #f9105e !important;
-  --glass: #1d1722 !important;
-  --glass-strong: #1d1722 !important;
+  --cta-dark: #087e75 !important;
+  --glass: #152522 !important;
+  --glass-strong: #152522 !important;
   --shadow-1: 1px 1px 0 rgb(0 0 0 / 0.6) !important;
   --shadow-2: 2px 2px 0 rgb(0 0 0 / 0.6), 0 8px 22px rgb(0 0 0 / 0.4) !important;
 }
