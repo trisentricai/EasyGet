@@ -1,6 +1,10 @@
 // Backend origin — overridden at build time on deployed environments
 // (Netlify sets VITE_API_URL=https://<render-service>.onrender.com).
-const ORIGIN = (import.meta.env.VITE_API_URL || "http://localhost:8000").replace(/\/+$/, "");
+const DEFAULT_ORIGIN =
+  typeof window !== "undefined" && window.location.hostname.endsWith(".onvoroa.com")
+    ? "https://easyget-api.onvoroa.com"
+    : "http://localhost:8000";
+const ORIGIN = (import.meta.env.VITE_API_URL || DEFAULT_ORIGIN).replace(/\/+$/, "");
 const BASE = `${ORIGIN}/api/v1`;
 
 export type Tokens = { access: string; refresh: string };
