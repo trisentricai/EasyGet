@@ -199,6 +199,10 @@ CACHES = {
             # cache reads/writes degrade to cache-miss instead of raising.
             # Throttling/ratelimiting then allow traffic rather than 500-ing.
             "IGNORE_EXCEPTIONS": True,
+            # Bound Redis connect/read latency so a slow/unreachable Redis never
+            # blocks a sync gunicorn worker past its 30s timeout (500 + no CORS).
+            "SOCKET_CONNECT_TIMEOUT": 2,
+            "SOCKET_TIMEOUT": 2,
             # RESP2: redis-py 8 handshakes with HELLO (RESP3), which older
             # Redis servers reject — without this every cache write silently
             # fails and ALL rate limiting silently disables itself.
